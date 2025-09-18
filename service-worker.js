@@ -1,8 +1,2 @@
-/// <reference types="workbox-sw" />
-
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/6.1.5/workbox-sw.js');
-
-workbox.routing.registerRoute(
-    ({request}) => request.destination === 'image',
-    new workbox.strategies.CacheFirst()
-);
+if(!self.define){let e,i={};const n=(n,o)=>(n=new URL(n+".js",o).href,i[n]||new Promise(i=>{if("document"in self){const e=document.createElement("script");e.src=n,e.onload=i,document.head.appendChild(e)}else e=n,importScripts(n),i()}).then(()=>{let e=i[n];if(!e)throw new Error(`Module ${n} didn’t register its module`);return e}));self.define=(o,s)=>{const d=e||("document"in self?document.currentScript.src:"")||location.href;if(i[d])return;let r={};const c=e=>n(e,d),t={module:{uri:d},exports:r,require:c};i[d]=Promise.all(o.map(e=>t[e]||c(e))).then(e=>(s(...e),r))}}define(["./workbox-915e8d08"],function(e){"use strict";self.addEventListener("message",e=>{e.data&&"SKIP_WAITING"===e.data.type&&self.skipWaiting()}),e.precacheAndRoute([{url:"favicon.ico",revision:"bb5e52e68542dd09dd126cda044a8899"},{url:"icon.png",revision:"610993b54d9d11d0690e797b55b1859d"},{url:"icons/apple-icon-180.png",revision:"8a13915750cea3311177371b9d422d16"},{url:"icons/manifest-icon-192.maskable.png",revision:"2cb54692dd92b555279ddecf98623f2a"},{url:"icons/manifest-icon-512.maskable.png",revision:"f421339885af563e305f0105c245705c"},{url:"index.html",revision:"4d7c98a8f04bdeb238697d7119f74f0f"},{url:"manifest.json",revision:"acdc7769b5332a4e8831fbf9901618d2"},{url:"package-lock.json",revision:"d31fa9633e5d846eda3b88d36d53664e"},{url:"package.json",revision:"3359a94e79e5b5322dfc6e82a8509b40"}],{})});
+//# sourceMappingURL=service-worker.js.map
