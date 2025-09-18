@@ -1,0 +1,35 @@
+body {
+    background-color: #212121;
+    color: #e0e0e0;
+    font-family: sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+#timer-container {
+    text-align: center;
+}
+
+#timer-display {
+    font-size: 8rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+}
+
+.controls button {
+    font-size: 1.2rem;
+    padding: 10px 20px;
+    margin: 0 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: #424242;
+    color: #e0e0e0;
+}
+
+.controls button:hover {
+    background-color: #616161;
+}
