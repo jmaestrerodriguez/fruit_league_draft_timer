@@ -1,5 +1,6 @@
 {
   "devDependencies": {
-    "@types/workbox-sw": "^4.3.7"
+    "@types/workbox-sw": "^4.3.7",
+    "workbox-cli": "^7.3.0"
   }
 }
