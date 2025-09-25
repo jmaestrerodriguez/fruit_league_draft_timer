@@ -93,6 +93,32 @@
 <body>
     
     <h1>DRAFT!</h1>
+    
+    <div id="config-screen">
+        <h2>Timer Configuration</h2>
+        <div>
+            <label for="packs">Number of Packs:</label>
+            <input type="number" id="packs" value="3">
+        </div>
+        <div>
+            <label for="picks">Picks per Pack:</label>
+            <input type="number" id="picks" value="15">
+        </div>
+        <div>
+            <label for="pick-1-time">Time for Pick 1 (seconds):</label>
+            <input type="number" id="pick-1-time" value="60">
+        </div>
+        <div>
+            <label for="pick-decrement">Time Decrement (seconds):</label>
+            <input type="number" id="pick-decrement" value="5">
+        </div>
+        <div>
+            <label for="review-time">Deck Review Time (seconds):</label>
+            <input type="number" id="review-time" value="180">
+        </div>
+    
+        <button id="start-timer-button">Start Draft</button>
+    </div>
 
     <div id="timer-container">
         <span id="timer-display">10:00</span>

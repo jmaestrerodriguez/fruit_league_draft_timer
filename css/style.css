@@ -5,6 +5,9 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-direction: column;
+    -webkit-flex-direction: column; /* Prefijo para mayor compatibilidad */
+    gap: 20px;
     min-height: 100vh;
     margin: 0;
 }
