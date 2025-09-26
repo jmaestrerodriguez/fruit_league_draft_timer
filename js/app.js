@@ -1,6 +1,13 @@
 // 1. Core app state.
 let remainingTime = 600; 
 let timerId;
+let draftState = {
+    currentPack: 1,
+    currentPick: 1,
+    totalPacks: 3, // Usarás el input del usuario aquí
+    picksPerPack: 15, // Usarás el input del usuario aquí
+    isReviewPhase: false,
+};
 
 
 
@@ -18,7 +25,7 @@ const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
 
 // Config form variables
-const packsInput = document.getElementById('packs');
+const totalPacksInput = document.getElementById('packs');
 const picksPerPackInput = document.getElementById('picks');
 const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
@@ -41,7 +48,7 @@ function formatTime(seconds) {
 
 function loadDefaultProfile() {
     const profile = defaultProfiles.wizardsStandard;
-    packsInput.value = profile.packs;
+    totalPacksInput.value = profile.totalPacks;
     picksPerPackInput.value = profile.picksPerPack;
     firstPickTimeInput.value = profile.firstPickTime;
     pickDecrementInput.value = profile.pickDecrement;
@@ -49,6 +56,12 @@ function loadDefaultProfile() {
 }
 
 // Timer logic
+
+
+function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
+    const time = firstPickTime - (currentPickNumber - 1) * pickDecrement;
+    return Math.max(0, time); 
+}
 
 function updateTimer() {
     if (remainingTime <= 0) {
@@ -78,15 +91,21 @@ function showConfigScreen() {
 // Actions
 
 function startDraft() {
-    // 1. Read values from config form.
-    const numPacks = parseInt(packsInput.value);
+    // Read values from config form.
+    const totalPacks = parseInt(totalPacksInput.value);
     const picksPerPack = parseInt(picksPerPackInput.value);
     const firstPickTime = parseInt(firstPickTimeInput.value);
     const pickDecrement = parseInt(pickDecrementInput.value);
     const reviewTime = parseInt(deckReviewTimeInput.value);
 
-    // Debug console.log(`Packs: ${numPacks}, Pick 1 Time: ${firstPickTime}, Decrement: ${pickDecrement}`);
-
+    // Reset draft progress
+    draftState.currentPack = 1;
+    draftState.currentPick = 1;
+    draftState.isReviewPhase = false;
+    
+    // Calculate first pick time
+    remainingTime = calculatePickTime(draftState.currentPick, firstPickTime, pickDecrement);
+   
     if (!timerId) { // Check if the timer is not already running
         timerId = setInterval(updateTimer, 1000);
     }
