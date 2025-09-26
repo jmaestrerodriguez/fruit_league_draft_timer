@@ -14,6 +14,7 @@ body {
 
 #timer-container {
     text-align: center;
+    display: none;
 }
 
 #timer-display {
