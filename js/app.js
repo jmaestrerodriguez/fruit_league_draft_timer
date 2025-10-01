@@ -1,12 +1,17 @@
 // 1. Core app state.
 let remainingTime = 600; 
 let timerId;
+const PHASE = {
+    PICK: 'PICK',
+    REVIEW: 'REVIEW',
+    FINISHED: 'FINISHED'
+};
 let draftState = {
     currentPack: 1,
     currentPick: 1,
-    totalPacks: 3, // Usarás el input del usuario aquí
-    picksPerPack: 15, // Usarás el input del usuario aquí
-    isReviewPhase: false,
+    totalPacks: 0,
+    picksPerPack: 0,
+    currentPhase: PHASE.PICK,
 };
 
 
@@ -31,8 +36,7 @@ const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
 const deckReviewTimeInput = document.getElementById('review-time');
 const wizardsProfileButton = document.getElementById('wizards-profile-button');
-
-
+const testProfileButton = document.getElementById('test-profile-button');
 
 // 3. Functions
 
@@ -55,6 +59,15 @@ function loadDefaultProfile() {
     deckReviewTimeInput.value = profile.deckReviewTime;
 }
 
+function loadTestProfile() {
+    const profile = defaultProfiles.testConfig;
+    totalPacksInput.value = profile.totalPacks;
+    picksPerPackInput.value = profile.picksPerPack;
+    firstPickTimeInput.value = profile.firstPickTime;
+    pickDecrementInput.value = profile.pickDecrement;
+    deckReviewTimeInput.value = profile.deckReviewTime;
+}
+
 // Timer logic
 
 
@@ -65,13 +78,79 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
 
 function updateTimer() {
     if (remainingTime <= 0) {
-        clearInterval(timerId);
-        timerDisplay.innerText = "TIME!";
+        // Call the State Machine handler when timer is over
+        handlePhaseTransition(); ;
         return;
     }
     
     remainingTime--;
     timerDisplay.innerText = formatTime(remainingTime);
+}
+
+function handlePhaseTransition() {
+    // 1. Stop the timer.
+    clearInterval(timerId);
+    timerId = null;
+
+    // 2. Read essential configs.
+    const config = {
+        firstPickTime: parseInt(firstPickTimeInput.value),
+        pickDecrement: parseInt(pickDecrementInput.value),
+        reviewTime: parseInt(deckReviewTimeInput.value),
+    };
+
+    let durationInSeconds = 0; // Store next timer duration.
+
+    switch (draftState.currentPhase) {
+        
+        case PHASE.PICK:
+            if (draftState.currentPick < draftState.picksPerPack) {
+                // A. Next pick (pick_phase -> pick_phase)
+                draftState.currentPick++;
+                durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
+                
+            } else if (draftState.currentPack < draftState.totalPacks) {
+                // B. Pack finished, go to review (pick_phase -> review)
+                draftState.currentPhase = PHASE.REVIEW;
+                durationInSeconds = config.reviewTime; // Tiempo fijo de revisión
+                
+            } else {
+                // C. Draft over
+                endDraft();
+                return; 
+            }
+            break;
+
+        case PHASE.REVIEW:
+            if (draftState.currentPack < draftState.totalPacks) {
+                // D. Finish review, go to next pack (review -> pick_phase)
+                draftState.currentPack++;
+                draftState.currentPick = 1; 
+                draftState.currentPhase = PHASE.PICK; // Vuelve a la fase de PICK
+                
+                // Set timer duration.
+                durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
+            } else {
+                // E. Last review, draft over.
+                endDraft();
+                return;
+            }
+            break;
+            
+        case PHASE.FINISHED:
+            // Do nothing.
+            return;
+    }
+
+    console.log("ESTADO FINAL DECIDIDO:", {
+        pack: draftState.currentPack,
+        pick: draftState.currentPick,
+        phase: draftState.currentPhase,
+        nextTime: durationInSeconds
+    });
+
+    // 3. Start timer
+    startTimer(durationInSeconds); 
 }
 
 timerDisplay.innerText = formatTime(remainingTime);
@@ -101,15 +180,55 @@ function startDraft() {
     // Reset draft progress
     draftState.currentPack = 1;
     draftState.currentPick = 1;
+    draftState.totalPacks = totalPacks;
+    draftState.picksPerPack = picksPerPack;
     draftState.isReviewPhase = false;
     
     // Calculate first pick time
-    remainingTime = calculatePickTime(draftState.currentPick, firstPickTime, pickDecrement);
+    const initialTime = calculatePickTime(draftState.currentPick, firstPickTime, pickDecrement);
    
-    if (!timerId) { // Check if the timer is not already running
+    // Launch the timer
+    startTimer(initialTime);
+}
+
+function endDraft() {
+    // 1. Stops timer
+    clearInterval(timerId);
+    timerId = null;
+
+    // 2. Display message
+    timerDisplay.innerText = "DRAFT COMPLETE!";
+
+    // Waiting for user input
+}
+
+/**
+ * Starts the timer with the specified duration.
+ * This is the single entry point for launching the countdown loop (setInterval).
+ * It receives the calculated time from the state machine logic.
+ * @param {number} durationInSeconds The time limit for the current phase (Pick or Review).
+ */
+function startTimer(durationInSeconds) {
+    // 1. Clear any previous timer to ensure only one loop is running
+    clearInterval(timerId);
+    timerId = null; 
+
+    // 2. Set the global remaining time with the new calculated value. 
+    // This is the variable that the updateTimer() function will decrement every second.
+    remainingTime = durationInSeconds;
+    
+    // 3. Update the displayed time
+    timerDisplay.innerText = formatTime(remainingTime);
+    // TODO: Update the display with current Pack/Pick/Phase status.
+
+    // 4. Start the countdown loop only if the duration is greater than zero
+    if (remainingTime > 0) {
+        // Calls the updateTimer() function every 1000ms (1 second)
         timerId = setInterval(updateTimer, 1000);
     }
-    showTimerScreen();
+
+    // Ensure the timer screen is visible
+    showTimerScreen(); 
 }
 
 function pause() {
@@ -134,3 +253,4 @@ startButton.addEventListener('click', startDraft);
 pauseButton.addEventListener('click', pause);
 resetButton.addEventListener('click', reset);
 wizardsProfileButton.addEventListener('click', loadDefaultProfile);
+testProfileButton.addEventListener('click', loadTestProfile);
