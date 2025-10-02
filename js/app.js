@@ -49,6 +49,37 @@ function formatTime(seconds) {
     return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
 }
 
+/**
+ * Generates a simple audio tone (beep) using the Web Audio API.
+ * This function requires no external sound files and is PWA-safe.
+ * @param {number} frequency Tone frequency in Hz (e.g., 440).
+ * @param {number} duration Tone duration in milliseconds (e.g., 200).
+ */
+function playBeep(frequency = 440, duration = 200) {
+    // 1. Create the Audio Context
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // 2. Resume context on user interaction (modern browser requirement)
+    if (audioContext.state === 'suspended') {
+        audioContext.resume();
+    }
+    
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+
+    // 3. Connect the signal chain: Oscillator -> Gain -> Speakers
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    // 4. Configure and play the tone
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+
+    // Start the sound and stop it after the specified duration
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration / 1000); 
+}
+
 // Data and config
 
 function loadDefaultProfile() {
@@ -71,7 +102,6 @@ function loadTestProfile() {
 
 // Timer logic
 
-
 function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
     const time = firstPickTime - (currentPickNumber - 1) * pickDecrement;
     return Math.max(0, time); 
@@ -83,7 +113,14 @@ function updateTimer() {
         handlePhaseTransition(); ;
         return;
     }
-    
+    if (remainingTime === 1) {
+        playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
+    } else if (remainingTime === 11) {
+            playBeep(700, 100); // Soft warning (mid pitch, short tone)
+    } else if (remainingTime === 6) {
+            playBeep(900, 300); // High-priority alert (high pitch, longer tone)
+    }
+
     remainingTime--;
     timerDisplay.innerText = formatTime(remainingTime);
 }
