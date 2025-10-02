@@ -7,10 +7,10 @@ const defaultProfiles = {
         deckReviewTime: 180
     },
     testConfig: {
-        totalPacks: 2,
-        picksPerPack: 2,
-        firstPickTime: 2,
-        pickDecrement: 1,
-        deckReviewTime: 2
+        totalPacks: 3,
+        picksPerPack: 10,
+        firstPickTime: 15,
+        pickDecrement: 2,
+        deckReviewTime: 15
     },
 };
