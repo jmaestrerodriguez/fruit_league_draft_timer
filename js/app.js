@@ -22,12 +22,13 @@ let draftState = {
 const configScreen = document.getElementById('config-screen');
 const timerScreen = document.getElementById('timer-container');
 
-// Timer controls and elements
-const timerDisplay = document.getElementById('timer-display');
+// Timer controls and displays
 const startDraftButton = document.getElementById('start-draft-button');
-const startButton = document.getElementById('start-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
+
+const timerDisplay = document.getElementById('timer-display');
+const statusDisplay = document.getElementById('status-display');
 
 // Config form variables
 const totalPacksInput = document.getElementById('packs');
@@ -87,6 +88,32 @@ function updateTimer() {
     timerDisplay.innerText = formatTime(remainingTime);
 }
 
+function updateStatusDisplay() {
+    let statusText = '';
+
+    switch (draftState.currentPhase) {
+        
+        case PHASE.PICK:
+            statusText = `Pack ${draftState.currentPack} Pick ${draftState.currentPick}`;
+            break;
+            
+        case PHASE.REVIEW:
+            statusText = `Pack ${draftState.currentPack} Review`;
+            break;
+            
+        case PHASE.FINISHED:
+            statusText = 'DRAFT COMPLETE!';
+            break;
+            
+        default:
+            statusText = 'Ready to Start';
+            break;
+    }
+    
+    statusDisplay.innerText = statusText;
+}
+
+
 function handlePhaseTransition() {
     // 1. Stop the timer.
     clearInterval(timerId);
@@ -109,15 +136,10 @@ function handlePhaseTransition() {
                 draftState.currentPick++;
                 durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
                 
-            } else if (draftState.currentPack < draftState.totalPacks) {
+            } else {
                 // B. Pack finished, go to review (pick_phase -> review)
                 draftState.currentPhase = PHASE.REVIEW;
-                durationInSeconds = config.reviewTime; // Tiempo fijo de revisión
-                
-            } else {
-                // C. Draft over
-                endDraft();
-                return; 
+                durationInSeconds = config.reviewTime;
             }
             break;
 
@@ -126,19 +148,20 @@ function handlePhaseTransition() {
                 // D. Finish review, go to next pack (review -> pick_phase)
                 draftState.currentPack++;
                 draftState.currentPick = 1; 
-                draftState.currentPhase = PHASE.PICK; // Vuelve a la fase de PICK
+                draftState.currentPhase = PHASE.PICK;
                 
                 // Set timer duration.
                 durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
             } else {
                 // E. Last review, draft over.
+                draftState.currentPhase = PHASE.FINISHED;
                 endDraft();
                 return;
             }
             break;
+        default:
+            break;
             
-        case PHASE.FINISHED:
-            // Do nothing.
             return;
     }
 
@@ -150,21 +173,21 @@ function handlePhaseTransition() {
     });
 
     // 3. Start timer
-    startTimer(durationInSeconds); 
+    startTimer(durationInSeconds);
 }
 
 timerDisplay.innerText = formatTime(remainingTime);
 
 // App flow
-
+  // 2-screen logic
 function showTimerScreen() {
-    configScreen.style.display = 'none'; // Oculta la pantalla de configuración
-    timerScreen.style.display = 'block'; // Muestra la pantalla del temporizador
+    configScreen.style.display = 'none'; 
+    timerScreen.style.display = 'block'; 
 }
 
 function showConfigScreen() {
-    timerScreen.style.display = 'none'; // Oculta la pantalla del temporizador
-    configScreen.style.display = 'block'; // Muestra la pantalla de configuración
+    timerScreen.style.display = 'none';
+    configScreen.style.display = 'block';
 }
 
 // Actions
@@ -217,8 +240,9 @@ function startTimer(durationInSeconds) {
     // This is the variable that the updateTimer() function will decrement every second.
     remainingTime = durationInSeconds;
     
-    // 3. Update the displayed time
+    // 3. Update the time and draft phase displays
     timerDisplay.innerText = formatTime(remainingTime);
+    updateStatusDisplay();
     // TODO: Update the display with current Pack/Pick/Phase status.
 
     // 4. Start the countdown loop only if the duration is greater than zero
@@ -249,7 +273,6 @@ function reset() {
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
-startButton.addEventListener('click', startDraft);
 pauseButton.addEventListener('click', pause);
 resetButton.addEventListener('click', reset);
 wizardsProfileButton.addEventListener('click', loadDefaultProfile);
