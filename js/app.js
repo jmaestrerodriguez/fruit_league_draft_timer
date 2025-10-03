@@ -1,22 +1,41 @@
 // 1. Core app state.
-let remainingTime = 600;
-let timerId;
-let isPaused = false;
+
+// 1. PHASE CONSTANTS
+// These fixed values define the explicit states of the draft. Use ALL CAPS for constants.
 const PHASE = {
     PICK: 'PICK',
     REVIEW: 'REVIEW',
     FINISHED: 'FINISHED'
 };
-let draftState = {
-    currentPack: 1,
-    currentPick: 1,
-    totalPacks: 0,
-    picksPerPack: 0,
-    currentPhase: PHASE.PICK,
-    draftState: true,
+
+// 2. MUTABLE TIMER STATE (Encapsulates the clock's real-time status)
+// Use 'let' because its properties (remainingTime, timerId, isPaused) are constantly mutated.
+let timerState = {
+    remainingTime: 600, // Initial default time (e.g., 10 minutes)
+    timerId: null,      // Stores the ID of the setInterval loop
+    isPaused: false,    // Tracks the pause/resume state
 };
 
+// 3. DRAFT CONFIGURATIONS (Default values - will be overwritten by user input)
+// This serves as a container for the input values until they are read by startDraft().
+// Use 'const' for the structure itself.
+const DRAFT_CONFIG_DEFAULTS = { 
+    totalPacks: 3,
+    picksPerPack: 15,
+    firstPickTime: 60,   // seconds
+    pickDecrement: 5,    // seconds
+    reviewTime: 180      // seconds
+};
 
+// This will store the draft configuration to use.
+let currentDraftConfig = {}; // 
+
+// 4. TIMELINE/EVENT QUEUE (The structural core of the draft flow)
+// These variables are reassigned or incremented during the draft's lifecycle.
+let timelineState = {
+    draftTimeline: [], // The pre-calculated array of all draft events (the Source of Truth).
+    timelineIndex: 0  // The index pointing to the currently active event in the array.
+} 
 
 // 2. DOM references.
 
@@ -109,113 +128,150 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
     return Math.max(0, time);
 }
 
+/**
+ * Generates the complete, ordered sequence (timeline) of all draft phases.
+ * @param {number} totalPacks The total number of packs for the draft.
+ * @param {number} picksPerPack The number of picks per pack.
+ * @param {number} firstPickTime The time for the very first pick.
+ * @param {number} pickDecrement The time to subtract from each subsequent pick.
+ * @param {number} reviewTime The time for the deck review phase.
+ * @returns {Array<Object>} The full sequence of draft events.
+ */
+function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime) {
+    const timeline = [];
+
+    // Loop through each pack
+    for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
+        
+        // Loop through each pick (generating the PICK phase events)
+        for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
+            
+            // Calculate the duration for the specific pick using the helper function
+            const duration = calculatePickTime(currentPick, firstPickTime, pickDecrement);
+            
+            // Add the PICK event to the timeline
+            timeline.push({
+                phase: PHASE.PICK,
+                pack: currentPack,
+                pick: currentPick,
+                duration: duration
+            });
+        }
+        
+        // Add the REVIEW Phase Event (Insert after every pack, EXCEPT the last one)
+        if (currentPack <= totalPacks) {
+             timeline.push({
+                phase: PHASE.REVIEW,
+                pack: currentPack, 
+                pick: picksPerPack, // Conceptual pick number when review starts
+                duration: reviewTime
+            });
+        }
+    }
+    
+    // Add the final termination marker (This simplifies the handler logic)
+     timeline.push({
+        phase: PHASE.FINISHED,
+        pack: totalPacks,
+        pick: picksPerPack,
+        duration: 0 // Duration is zero since the draft is over
+    });
+
+    return timeline;
+}
+
 function updateTimer() {
-    if (remainingTime <= 0) {
+    if (timerState.remainingTime <= 0) {
         // Call the State Machine handler when timer is over
         handlePhaseTransition();;
         return;
     }
-    if (remainingTime === 1) {
+    if (timerState.remainingTime === 1) {
         playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
-    } else if (remainingTime === 11) {
+    } else if (timerState.remainingTime === 11) {
         playBeep(700, 100); // Soft warning (mid pitch, short tone)
-    } else if (remainingTime === 6) {
+    } else if (timerState.remainingTime === 6) {
         playBeep(900, 300); // High-priority alert (high pitch, longer tone)
     }
 
-    remainingTime--;
-    timerDisplay.innerText = formatTime(remainingTime);
+    timerState.remainingTime--;
+    timerDisplay.innerText = formatTime(timerState.remainingTime);
 }
 
+/**
+ * Updates the display to show the current Pack, Pick, and Phase.
+ * Reads the current state from the global timeline array (Source of Truth).
+ */
 function updateStatusDisplay() {
+    // 1. Get the current event object from the timeline array
+    const currentEvent = timelineState.timeline[timelineState.index];
+    
+    // 2. Get the fixed total configuration (for "X of Y" display)
+    const totalPacks = currentDraftConfig.totalPacks;
+    const totalPicksPerPack = currentDraftConfig.picksPerPack;
+
     let statusText = '';
 
-    switch (draftState.currentPhase) {
+    // Handle the pre-start state where the timeline might not be fully initialized
+    if (!currentEvent || currentEvent.phase === PHASE.FINISHED) {
+         statusDisplay.innerText = (currentEvent && currentEvent.phase === PHASE.FINISHED) ? 'DRAFT COMPLETE!' : 'Ready to Start';
+         return;
+    }
 
+    switch (currentEvent.phase) {
         case PHASE.PICK:
-            statusText = `Pack ${draftState.currentPack} Pick ${draftState.currentPick}`;
+            // Example: Pack 1 of 3 / Pick 5 of 15
+            statusText = `Pack ${currentEvent.pack} of ${totalPacks} / Pick ${currentEvent.pick} of ${totalPicksPerPack}`;
             break;
 
         case PHASE.REVIEW:
-            statusText = `Pack ${draftState.currentPack} Review`;
-            break;
-
-        case PHASE.FINISHED:
-            statusText = 'DRAFT COMPLETE!';
+            // Example: DECK REVIEW: Pack 1 of 3 Finished
+            statusText = `DECK REVIEW: Pack ${currentEvent.pack} of ${totalPacks} Finished`;
             break;
 
         default:
-            statusText = 'Ready to Start';
+            statusText = 'Initializing...';
             break;
     }
 
     statusDisplay.innerText = statusText;
 }
 
-
+/**
+ * Executes the state transition logic when a timer runs out.
+ * This function is the core of the FSM: it stops the current timer, 
+ * advances the timeline index, and starts the next phase.
+ */
 function handlePhaseTransition() {
-    // 1. Stop the timer.
-    clearInterval(timerId);
-    timerId = null;
+    // 1. Stop the current timer loop immediately (Crucial for clean transition)
+    clearInterval(timerState.timerId);
+    timerState.timerId = null;
 
-    // 2. Read essential configs.
-    const config = {
-        firstPickTime: parseInt(firstPickTimeInput.value),
-        pickDecrement: parseInt(pickDecrementInput.value),
-        reviewTime: parseInt(deckReviewTimeInput.value),
-    };
-
-    let durationInSeconds = 0; // Store next timer duration.
-
-    switch (draftState.currentPhase) {
-
-        case PHASE.PICK:
-            if (draftState.currentPick < draftState.picksPerPack) {
-                // A. Next pick (pick_phase -> pick_phase)
-                draftState.currentPick++;
-                durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
-
-            } else {
-                // B. Pack finished, go to review (pick_phase -> review)
-                draftState.currentPhase = PHASE.REVIEW;
-                durationInSeconds = config.reviewTime;
-            }
-            break;
-
-        case PHASE.REVIEW:
-            if (draftState.currentPack < draftState.totalPacks) {
-                // D. Finish review, go to next pack (review -> pick_phase)
-                draftState.currentPack++;
-                draftState.currentPick = 1;
-                draftState.currentPhase = PHASE.PICK;
-
-                // Set timer duration.
-                durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
-            } else {
-                // E. Last review, draft over.
-                draftState.currentPhase = PHASE.FINISHED;
-                endDraft();
-                return;
-            }
-            break;
-        default:
-            break;
-
-            return;
+    // 2. Advance the timeline index to the next event
+    timelineState.index++; 
+    
+    // 3. Check if the timeline has completed (Index is out of bounds)
+    if (timelineState.index >= timelineState.timeline.length) {
+        // If the array is exhausted, the draft is logically over.
+        return endDraft(); 
     }
 
-    console.log("ESTADO FINAL DECIDIDO:", {
-        pack: draftState.currentPack,
-        pick: draftState.currentPick,
-        phase: draftState.currentPhase,
-        nextTime: durationInSeconds
-    });
+    // 4. Get the next event (The Source of Truth for the new state/duration)
+    const nextEvent = timelineState.timeline[timelineState.index];
 
-    // 3. Start timer
-    startTimer(durationInSeconds);
+    // 5. Check for the explicit FINISHED marker (Safety check)
+    if (nextEvent.phase === PHASE.FINISHED) {
+        return endDraft();
+    }
+    
+    // 6. Start the timer for the new phase
+    // The duration is pulled directly from the pre-calculated event data.
+    startTimer(nextEvent.duration);
+
+    // 7. Update the status display to show the new phase (Pack/Pick/Review)
+    // This function will read the latest state from the timelineState.index.
+    updateStatusDisplay();
 }
-
-timerDisplay.innerText = formatTime(remainingTime);
 
 // App flow
 // 2-screen logic
@@ -231,54 +287,73 @@ function showConfigScreen() {
 
 // Actions
 
+/**
+ * Initiates the draft process: reads user input, generates the full timeline, 
+ * and starts the timer for the first event.
+ */
 function startDraft() {
-    // Read values from config form.
+    // 1. Read input values from the DOM
     const totalPacks = parseInt(totalPacksInput.value);
     const picksPerPack = parseInt(picksPerPackInput.value);
     const firstPickTime = parseInt(firstPickTimeInput.value);
     const pickDecrement = parseInt(pickDecrementInput.value);
     const reviewTime = parseInt(deckReviewTimeInput.value);
 
-    // Reset draft progress
-    draftState.currentPack = 1;
-    draftState.currentPick = 1;
-    draftState.totalPacks = totalPacks;
-    draftState.picksPerPack = picksPerPack;
-    draftState.isReviewPhase = false;
-    draftState.isPaused = false;
+    // 1. INITIALIZE DRAFT CONFIG
 
-    // Calculate first pick time
-    const initialTime = calculatePickTime(draftState.currentPick, firstPickTime, pickDecrement);
+    currentDraftConfig = {
+        totalPacks: totalPacks,
+        picksPerPack: picksPerPack,
+        firstPickTime: firstPickTime, 
+        pickDecrement: pickDecrement,
+        reviewTime: reviewTime
+    };
 
-    // Launch the timer
-    startTimer(initialTime);
+    // 3. GENERATE THE TIMELINE BASE ON INPUT CONFIG AND POINT TO FIRST ELEMENT
+
+    timelineState = {
+        timeline: generateDraftTimeline(
+        totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime
+    ), 
+        index: 0,
+    };
+
+    // 4. GET THE FIRST EVENT'S DATA
+    const initialEvent = timelineState.timeline[timelineState.index];
+
+    // 5. START THE TIMER AND UPDATE DISPLAY
+    // startTimer will set timerState.remainingTime and launch the clock loop.
+    startTimer(initialEvent.duration); 
+    
+    // Switch the UI to the timer screen
+    showTimerScreen();
 }
 
 // --- Function to toggle the state ---
 function togglePause() {
-    if (timerId) {
+    if (timerState.timerId) {
         // SCENARIO 1: Timer is running -> PAUSE
 
-        // 1. Stop the interval loop. Do NOT reset remainingTime.
-        clearInterval(timerId);
-        timerId = null;
+        // 1. Stop the interval loop. Do NOT reset timerState.remainingTime.
+        clearInterval(timerState.timerId);
+        timerState.timerId = null;
 
         // 2. Update the state.
-        draftState.isPaused = true;
+        timerState.isPaused = true;
 
         // 3. Optional: Update the button text to prompt the user to resume.
         pauseButton.innerText = 'Resume';
-        console.log(`Timer Paused at ${remainingTime}s.`);
+        console.log(`Timer Paused at ${timerState.remainingTime}s.`);
 
-    } else if (draftState.isPaused) {
+    } else if (timerState.isPaused) {
         // SCENARIO 2: Timer is paused -> RESUME
 
-        // 1. Resume the countdown using the exact time saved in remainingTime.
+        // 1. Resume the countdown using the exact time saved in timerState.remainingTime.
         // We call startTimer() which manages the setInterval for us.
-        startTimer(remainingTime);
+        startTimer(timerState.remainingTime);
 
         // 2. Update the state.
-        isPaused = false;
+        timerState.isPaused = false;
 
         // 3. Optional: Update the button text back to 'Pause'.
         pauseButton.innerText = 'Pause';
@@ -288,8 +363,8 @@ function togglePause() {
 
 function endDraft() {
     // 1. Stops timer
-    clearInterval(timerId);
-    timerId = null;
+    clearInterval(timerState.timerId);
+    timerState.timerId = null;
 
     // 2. Display message
     timerDisplay.innerText = "DRAFT COMPLETE!";
@@ -305,33 +380,53 @@ function endDraft() {
  */
 function startTimer(durationInSeconds) {
     // 1. Clear any previous timer to ensure only one loop is running
-    clearInterval(timerId);
-    timerId = null;
+    clearInterval(timerState.timerId);
+    timerState.timerId = null;
 
     // 2. Set the global remaining time with the new calculated value. 
     // This is the variable that the updateTimer() function will decrement every second.
-    remainingTime = durationInSeconds;
+    timerState.remainingTime = durationInSeconds;
 
     // 3. Update the time and draft phase displays
-    timerDisplay.innerText = formatTime(remainingTime);
+    timerDisplay.innerText = formatTime(timerState.remainingTime);
     updateStatusDisplay();
     // TODO: Update the display with current Pack/Pick/Phase status.
 
     // 4. Start the countdown loop only if the duration is greater than zero
-    if (remainingTime > 0) {
+    if (timerState.remainingTime > 0) {
         // Calls the updateTimer() function every 1000ms (1 second)
-        timerId = setInterval(updateTimer, 1000);
+        timerState.timerId = setInterval(updateTimer, 1000);
     }
 
     // Ensure the timer screen is visible
     showTimerScreen();
 }
 
+/**
+ * Resets the entire application state, clearing the timer, the timeline,
+ * and returning the user to the configuration screen.
+ */
 function reset() {
-    clearInterval(timerId);
-    timerId = null;
-    remainingTime = 600;
-    timerDisplay.innerText = formatTime(remainingTime);
+    // 1. TIMER LOOP CLEANUP (Stops the asynchronous countdown)
+    clearInterval(timerState.timerId);
+    timerState.timerId = null; 
+    
+    // 2. RESET MUTABLE TIMER STATE
+    // Ensures the timer is not in a 'paused' state.
+    timerState.isPaused = false;
+    
+    // 3. RESET FSM AND TIMELINE (Clears the history of the previous draft)
+    // The timeline array must be emptied for the next draft.
+    timelineState.timeline = []; 
+    // The pointer must return to the start.
+    timelineState.index = 0;      
+    
+    // 4. RESET DISPLAY AND REMAINING TIME
+    // Sets the counter back to the official default time.
+    timerState.remainingTime = DRAFT_CONFIG_DEFAULTS.firstPickTime;
+    timerDisplay.innerText = formatTime(timerState.remainingTime);
+    
+    // 5. UI Transition
     showConfigScreen();
 }
 
