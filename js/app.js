@@ -45,8 +45,10 @@ const timerScreen = document.getElementById('timer-container');
 
 // Timer controls and displays
 const startDraftButton = document.getElementById('start-draft-button');
+const revertButton = document.getElementById('revert-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
+const advanceButton = document.getElementById('advance-button'); 
 
 const timerDisplay = document.getElementById('timer-display');
 const statusDisplay = document.getElementById('status-display');
@@ -361,6 +363,109 @@ function togglePause() {
     }
 }
 
+/**
+ * Stops the current timer and advances to the next chronological event (Pick or Review).
+ * This function will be triggered by a generic 'Next Step' button.
+ */
+function jumpToNextPhase() {
+    // 1. Immediately stop the current timer (if running or paused)
+    if (timerState.timerId) {
+        clearInterval(timerState.timerId);
+        timerState.timerId = null;
+    }
+    
+    // 2. Clear pause state
+    timerState.isPaused = false; 
+
+    // 3. Find the index of the next chronological event (direction +1)
+    // NOTE: This logic assumes a direct advance to the next element regardless of phase type.
+    const nextIndex = timelineState.index + 1;
+
+    // 4. Check boundaries
+    if (nextIndex >= timelineState.timeline.length) {
+        // Timeline completed, just end the draft.
+        return endDraft(); 
+    }
+    
+    // 5. Update the index and transition
+    timelineState.index = nextIndex;
+    
+    // 6. Get the next event and start the timer
+    const nextEvent = timelineState.timeline[timelineState.index];
+    
+    // Safety check for the final marker
+    if (nextEvent.phase === PHASE.FINISHED) {
+        return endDraft();
+    }
+    
+    startTimer(nextEvent.duration);
+    updateStatusDisplay();
+}
+
+/**
+ * Forces the transition back to the previous event in the timeline.
+ * This is tied to the 'Prev Step' button and reverses the state flow.
+ */
+function returnToPreviousPhase() {
+    // 1. Stop the current timer (if running or paused)
+    if (timerState.timerId) {
+        clearInterval(timerState.timerId);
+        timerState.timerId = null;
+    }
+    
+    // 2. Clear pause state
+    timerState.isPaused = false;
+    
+    // 3. Safety check: Cannot go back past the very start (index 0)
+    if (timelineState.index <= 0) {
+        console.warn("Timeline control: Cannot go back; already at the start of the draft.");
+        // Optional: Update UI to show '0/0' or reset.
+        return;
+    }
+
+    // 4. Set the index for REVERSAL:
+    // We decrement by TWO steps. This is CRUCIAL because handlePhaseTransition() 
+    // will immediately increment the index by one (index - 2 + 1 = index - 1).
+    timelineState.index -= 2; 
+
+    // 5. Trigger the FSM transition logic
+    // This call advances the index to the target (N-1) and starts the timer.
+    handlePhaseTransition();
+    
+    console.log("Timeline forcefully reverted/stepped back.");
+}
+
+/**
+ * Searches the timeline array for the next or previous event of a specific phase type.
+ * @param {string} targetPhase (Uses PHASE constants: PICK, REVIEW, FINISHED)
+ * @param {number} direction The direction of the search (+1 for forward, -1 for backward).
+ * @returns {number} The index of the target event, or -1 if the end is reached.
+ */
+function findEventIndex(targetPhase, direction) {
+    // Start searching from the position immediately after/before the current index.
+    const startIndex = timelineState.index + direction;
+    
+    // Check if the search is out of bounds (start or end of the array)
+    if (startIndex < 0 || startIndex >= timelineState.timeline.length) {
+        return -1; // End of timeline reached.
+    }
+
+    // Loop through the rest of the timeline in the specified direction
+    for (let i = startIndex; i >= 0 && i < timelineState.timeline.length; i += direction) {
+        
+        const event = timelineState.timeline[i];
+
+        // The logic for 'Next Pick' is slightly complex: 
+        // We look for any PICK phase event.
+        if (event.phase === targetPhase) {
+            return i;
+        }
+    }
+    return -1; // Target phase not found in the remaining timeline.
+}
+
+
+
 function endDraft() {
     // 1. Stops timer
     clearInterval(timerState.timerId);
@@ -433,7 +538,12 @@ function reset() {
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
-pauseButton.addEventListener('click', togglePause);
-resetButton.addEventListener('click', reset);
 wizardsProfileButton.addEventListener('click', loadDefaultProfile);
 testProfileButton.addEventListener('click', loadTestProfile);
+
+advanceButton.addEventListener('click', jumpToNextPhase);
+pauseButton.addEventListener('click', togglePause);
+resetButton.addEventListener('click', reset);
+revertButton.addEventListener('click', returnToPreviousPhase);
+
+
