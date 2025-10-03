@@ -1,6 +1,7 @@
 // 1. Core app state.
-let remainingTime = 600; 
+let remainingTime = 600;
 let timerId;
+let isPaused = false;
 const PHASE = {
     PICK: 'PICK',
     REVIEW: 'REVIEW',
@@ -12,6 +13,7 @@ let draftState = {
     totalPacks: 0,
     picksPerPack: 0,
     currentPhase: PHASE.PICK,
+    draftState: true,
 };
 
 
@@ -58,12 +60,12 @@ function formatTime(seconds) {
 function playBeep(frequency = 440, duration = 200) {
     // 1. Create the Audio Context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    
+
     // 2. Resume context on user interaction (modern browser requirement)
     if (audioContext.state === 'suspended') {
         audioContext.resume();
     }
-    
+
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
@@ -77,7 +79,7 @@ function playBeep(frequency = 440, duration = 200) {
 
     // Start the sound and stop it after the specified duration
     oscillator.start();
-    oscillator.stop(audioContext.currentTime + duration / 1000); 
+    oscillator.stop(audioContext.currentTime + duration / 1000);
 }
 
 // Data and config
@@ -104,21 +106,21 @@ function loadTestProfile() {
 
 function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
     const time = firstPickTime - (currentPickNumber - 1) * pickDecrement;
-    return Math.max(0, time); 
+    return Math.max(0, time);
 }
 
 function updateTimer() {
     if (remainingTime <= 0) {
         // Call the State Machine handler when timer is over
-        handlePhaseTransition(); ;
+        handlePhaseTransition();;
         return;
     }
     if (remainingTime === 1) {
         playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
     } else if (remainingTime === 11) {
-            playBeep(700, 100); // Soft warning (mid pitch, short tone)
+        playBeep(700, 100); // Soft warning (mid pitch, short tone)
     } else if (remainingTime === 6) {
-            playBeep(900, 300); // High-priority alert (high pitch, longer tone)
+        playBeep(900, 300); // High-priority alert (high pitch, longer tone)
     }
 
     remainingTime--;
@@ -129,24 +131,24 @@ function updateStatusDisplay() {
     let statusText = '';
 
     switch (draftState.currentPhase) {
-        
+
         case PHASE.PICK:
             statusText = `Pack ${draftState.currentPack} Pick ${draftState.currentPick}`;
             break;
-            
+
         case PHASE.REVIEW:
             statusText = `Pack ${draftState.currentPack} Review`;
             break;
-            
+
         case PHASE.FINISHED:
             statusText = 'DRAFT COMPLETE!';
             break;
-            
+
         default:
             statusText = 'Ready to Start';
             break;
     }
-    
+
     statusDisplay.innerText = statusText;
 }
 
@@ -166,13 +168,13 @@ function handlePhaseTransition() {
     let durationInSeconds = 0; // Store next timer duration.
 
     switch (draftState.currentPhase) {
-        
+
         case PHASE.PICK:
             if (draftState.currentPick < draftState.picksPerPack) {
                 // A. Next pick (pick_phase -> pick_phase)
                 draftState.currentPick++;
                 durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
-                
+
             } else {
                 // B. Pack finished, go to review (pick_phase -> review)
                 draftState.currentPhase = PHASE.REVIEW;
@@ -184,9 +186,9 @@ function handlePhaseTransition() {
             if (draftState.currentPack < draftState.totalPacks) {
                 // D. Finish review, go to next pack (review -> pick_phase)
                 draftState.currentPack++;
-                draftState.currentPick = 1; 
+                draftState.currentPick = 1;
                 draftState.currentPhase = PHASE.PICK;
-                
+
                 // Set timer duration.
                 durationInSeconds = calculatePickTime(draftState.currentPick, config.firstPickTime, config.pickDecrement);
             } else {
@@ -198,7 +200,7 @@ function handlePhaseTransition() {
             break;
         default:
             break;
-            
+
             return;
     }
 
@@ -216,10 +218,10 @@ function handlePhaseTransition() {
 timerDisplay.innerText = formatTime(remainingTime);
 
 // App flow
-  // 2-screen logic
+// 2-screen logic
 function showTimerScreen() {
-    configScreen.style.display = 'none'; 
-    timerScreen.style.display = 'block'; 
+    configScreen.style.display = 'none';
+    timerScreen.style.display = 'block';
 }
 
 function showConfigScreen() {
@@ -243,12 +245,45 @@ function startDraft() {
     draftState.totalPacks = totalPacks;
     draftState.picksPerPack = picksPerPack;
     draftState.isReviewPhase = false;
-    
+    draftState.isPaused = false;
+
     // Calculate first pick time
     const initialTime = calculatePickTime(draftState.currentPick, firstPickTime, pickDecrement);
-   
+
     // Launch the timer
     startTimer(initialTime);
+}
+
+// --- Function to toggle the state ---
+function togglePause() {
+    if (timerId) {
+        // SCENARIO 1: Timer is running -> PAUSE
+
+        // 1. Stop the interval loop. Do NOT reset remainingTime.
+        clearInterval(timerId);
+        timerId = null;
+
+        // 2. Update the state.
+        draftState.isPaused = true;
+
+        // 3. Optional: Update the button text to prompt the user to resume.
+        pauseButton.innerText = 'Resume';
+        console.log(`Timer Paused at ${remainingTime}s.`);
+
+    } else if (draftState.isPaused) {
+        // SCENARIO 2: Timer is paused -> RESUME
+
+        // 1. Resume the countdown using the exact time saved in remainingTime.
+        // We call startTimer() which manages the setInterval for us.
+        startTimer(remainingTime);
+
+        // 2. Update the state.
+        isPaused = false;
+
+        // 3. Optional: Update the button text back to 'Pause'.
+        pauseButton.innerText = 'Pause';
+        console.log('Timer Resumed.');
+    }
 }
 
 function endDraft() {
@@ -271,12 +306,12 @@ function endDraft() {
 function startTimer(durationInSeconds) {
     // 1. Clear any previous timer to ensure only one loop is running
     clearInterval(timerId);
-    timerId = null; 
+    timerId = null;
 
     // 2. Set the global remaining time with the new calculated value. 
     // This is the variable that the updateTimer() function will decrement every second.
     remainingTime = durationInSeconds;
-    
+
     // 3. Update the time and draft phase displays
     timerDisplay.innerText = formatTime(remainingTime);
     updateStatusDisplay();
@@ -289,14 +324,7 @@ function startTimer(durationInSeconds) {
     }
 
     // Ensure the timer screen is visible
-    showTimerScreen(); 
-}
-
-function pause() {
-    if (timerId) { // Check if the timer is running
-        clearInterval(timerId);
-        timerId = null; // Clear the timer ID
-    }
+    showTimerScreen();
 }
 
 function reset() {
@@ -310,7 +338,7 @@ function reset() {
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
-pauseButton.addEventListener('click', pause);
+pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
 wizardsProfileButton.addEventListener('click', loadDefaultProfile);
 testProfileButton.addEventListener('click', loadTestProfile);
