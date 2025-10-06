@@ -53,14 +53,14 @@ const advanceButton = document.getElementById('advance-button');
 const timerDisplay = document.getElementById('timer-display');
 const statusDisplay = document.getElementById('status-display');
 
-// Config form variables
+// Draft config control and variables
+const profileSelector = document.getElementById('profile-selector');
+
 const totalPacksInput = document.getElementById('packs');
 const picksPerPackInput = document.getElementById('picks');
 const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
 const deckReviewTimeInput = document.getElementById('review-time');
-const wizardsProfileButton = document.getElementById('wizards-profile-button');
-const testProfileButton = document.getElementById('test-profile-button');
 
 // 3. Functions
 
@@ -105,17 +105,23 @@ function playBeep(frequency = 440, duration = 200) {
 
 // Data and config
 
-function loadDefaultProfile() {
-    const profile = defaultProfiles.wizardsStandard;
-    totalPacksInput.value = profile.totalPacks;
-    picksPerPackInput.value = profile.picksPerPack;
-    firstPickTimeInput.value = profile.firstPickTime;
-    pickDecrementInput.value = profile.pickDecrement;
-    deckReviewTimeInput.value = profile.deckReviewTime;
-}
+/**
+ * Loads the predefined configuration data from the defaultProfiles object
+ * and populates the input fields in the configuration form based on the selection.
+ */
+function loadSelectedProfile() {
+    const selectedKey = profileSelector.value;
 
-function loadTestProfile() {
-    const profile = defaultProfiles.testConfig;
+    // Check if the user selected the placeholder option (which has an empty value)
+    if (!selectedKey) {
+        return;
+    }
+
+    // Access the profile using the selected key (e.g., 'wizardsStandard')
+    const profile = defaultProfiles[selectedKey];
+
+    // Map the profile data to the form inputs
+
     totalPacksInput.value = profile.totalPacks;
     picksPerPackInput.value = profile.picksPerPack;
     firstPickTimeInput.value = profile.firstPickTime;
@@ -293,6 +299,7 @@ function showConfigScreen() {
  * Initiates the draft process: reads user input, generates the full timeline, 
  * and starts the timer for the first event.
  */
+
 function startDraft() {
     // 1. Read input values from the DOM
     const totalPacks = parseInt(totalPacksInput.value);
@@ -538,8 +545,7 @@ function reset() {
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
-wizardsProfileButton.addEventListener('click', loadDefaultProfile);
-testProfileButton.addEventListener('click', loadTestProfile);
+profileSelector.addEventListener('change', loadSelectedProfile); 
 
 advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);

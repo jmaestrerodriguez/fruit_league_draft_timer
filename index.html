@@ -117,10 +117,15 @@
             <input type="number" id="review-time" value="180">
         </div>
         <div class="profile-controls">
-            <button id="wizards-profile-button">Load Wizards Standard</button>
-            <button id="test-profile-button">Load Test Config</button>
+            <label for="profile-selector">Load Draft Profile:</label>
+            
+            <select id="profile-selector">
+                <option value="">-- Select a Profile --</option>
+                <option value="wizardsStandard">Wizards Standard</option>
+                <option value="testConfig">Test Config</option>
+            </select>
+            
         </div>
-
         <button id="start-draft-button">Start Draft!</button>
     </div>
 
