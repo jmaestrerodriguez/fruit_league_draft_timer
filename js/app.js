@@ -24,7 +24,9 @@ const DRAFT_CONFIG_DEFAULTS = {
     picksPerPack: 15,
     firstPickTime: 60,   // seconds
     pickDecrement: 5,    // seconds
-    reviewTime: 180      // seconds
+    firstDeckReviewTime: 60,      // seconds
+    deckReviewIncrement: 30  // seconds
+
 };
 
 // This will store the draft configuration to use.
@@ -60,7 +62,9 @@ const totalPacksInput = document.getElementById('packs');
 const picksPerPackInput = document.getElementById('picks');
 const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
-const deckReviewTimeInput = document.getElementById('review-time');
+const firstDeckReviewTimeInput = document.getElementById('first-review-time');
+const deckReviewIncrementInput = document.getElementById('review-increment');
+
 
 // 3. Functions
 
@@ -126,7 +130,8 @@ function loadSelectedProfile() {
     picksPerPackInput.value = profile.picksPerPack;
     firstPickTimeInput.value = profile.firstPickTime;
     pickDecrementInput.value = profile.pickDecrement;
-    deckReviewTimeInput.value = profile.deckReviewTime;
+    firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
+    deckReviewIncrementInput.value = profile.deckReviewIncrement;
 }
 
 // Timer logic
@@ -142,14 +147,16 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
  * @param {number} picksPerPack The number of picks per pack.
  * @param {number} firstPickTime The time for the very first pick.
  * @param {number} pickDecrement The time to subtract from each subsequent pick.
- * @param {number} reviewTime The time for the deck review phase.
+ * @param {number} firstDeckReviewTime The time for the first deck review phase.
+ * @param {number} deckReviewTime The time to add to each subsequent deck review phase.
  * @returns {Array<Object>} The full sequence of draft events.
  */
-function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime) {
+function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement) {
     const timeline = [];
 
     // Loop through each pack
     for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
+        const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
         
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
@@ -172,7 +179,7 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                 phase: PHASE.REVIEW,
                 pack: currentPack, 
                 pick: picksPerPack, // Conceptual pick number when review starts
-                duration: reviewTime
+                duration: currentReviewDuration
             });
         }
     }
@@ -306,7 +313,8 @@ function startDraft() {
     const picksPerPack = parseInt(picksPerPackInput.value);
     const firstPickTime = parseInt(firstPickTimeInput.value);
     const pickDecrement = parseInt(pickDecrementInput.value);
-    const reviewTime = parseInt(deckReviewTimeInput.value);
+    const firstDeckReviewTime = parseInt(firstDeckReviewTimeInput.value);
+    const deckReviewIncrement = parseInt(deckReviewIncrementInput.value);
 
     // 1. INITIALIZE DRAFT CONFIG
 
@@ -315,14 +323,15 @@ function startDraft() {
         picksPerPack: picksPerPack,
         firstPickTime: firstPickTime, 
         pickDecrement: pickDecrement,
-        reviewTime: reviewTime
+        firstDeckReviewTime: firstDeckReviewTime,
+        deckReviewIncrement: deckReviewIncrement,
     };
 
     // 3. GENERATE THE TIMELINE BASE ON INPUT CONFIG AND POINT TO FIRST ELEMENT
 
     timelineState = {
         timeline: generateDraftTimeline(
-        totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime
+        totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement
     ), 
         index: 0,
     };
