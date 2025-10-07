@@ -28,8 +28,10 @@ const DRAFT_CONFIG_DEFAULTS = {
     firstPickTime: 70,   // seconds
     pickDecrement: 5,    // seconds
     firstDeckReviewTime: 60,      // seconds
-    deckReviewIncrement: 30  // seconds
-
+    deckReviewIncrement: 30,  // seconds
+    openPackTime: 10,     // Time to open the pack
+    countCardsTime: 5,      // Time to count cards
+    passPackTime: 5         // Time to pass the pack
 };
 
 // This will store the draft configuration to use.
@@ -53,7 +55,8 @@ const startDraftButton = document.getElementById('start-draft-button');
 const revertButton = document.getElementById('revert-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
-const advanceButton = document.getElementById('advance-button'); 
+const advanceButton = document.getElementById('advance-button');
+
 
 const timerDisplay = document.getElementById('timer-display');
 const statusDisplay = document.getElementById('status-display');
@@ -67,7 +70,9 @@ const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
 const firstDeckReviewTimeInput = document.getElementById('first-review-time');
 const deckReviewIncrementInput = document.getElementById('review-increment');
-
+const openPackTimeInput = document.getElementById('open-pack-time');
+const countCardsTimeInput = document.getElementById('count-cards-time');
+const passPackTimeInput = document.getElementById('pass-pack-time');
 
 // 3. Functions
 
@@ -135,6 +140,9 @@ function loadSelectedProfile() {
     pickDecrementInput.value = profile.pickDecrement;
     firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
     deckReviewIncrementInput.value = profile.deckReviewIncrement;
+    openPackTimeInput.value = profile.openPackTime;
+    countCardsTimeInput.value = profile.countCardsTime;
+    passPackTimeInput.value = profile.passPackTime;
 }
 
 // Timer logic
@@ -204,7 +212,7 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                     duration: passPackTime // Uses the new constant
                     });
                 }
-        
+            }
         if (currentPack < totalPacks) {
             
             // Calculate deck review time
@@ -217,7 +225,6 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                 pick: picksPerPack, // Conceptual pick number when review starts
                 duration: currentReviewDuration});
             }
-        }
     }
     
     // Add the final termination marker (This simplifies the handler logic) to the timeline
