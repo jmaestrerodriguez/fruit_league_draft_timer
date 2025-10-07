@@ -3,9 +3,12 @@
 // 1. PHASE CONSTANTS
 // These fixed values define the explicit states of the draft. Use ALL CAPS for constants.
 const PHASE = {
-    PICK: 'PICK',
-    REVIEW: 'REVIEW',
-    FINISHED: 'FINISHED'
+    OPEN_PACK: 'OPEN_PACK',    // Open the booster pack
+    COUNT_CARDS: 'COUNT_CARDS', // Count cards before selecting
+    PASS_PACK: 'PASS_PACK',     // Pass the pack to the next player
+    PICK: 'PICK', // Pick the card from the pack
+    REVIEW: 'REVIEW', // Review the deck between packs
+    FINISHED: 'FINISHED' // Draft is finised
 };
 
 // 2. MUTABLE TIMER STATE (Encapsulates the clock's real-time status)
@@ -154,13 +157,33 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
 function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement) {
     const timeline = [];
 
+    // --- TEMPORARY CONSTANTS for new short phases (Can be moved to inputs later) ---
+    const openPackTime = 10; 
+    const countCardsTime = 5; 
+    const passPackTime = 5;  
+
     // Loop through each pack
     for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
-        const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
         
+        // Add the OPEN_PACK event to the timeline
+        timeline.push({
+            phase: PHASE.OPEN_PACK,
+            pack: currentPack,
+            pick: 0,
+            duration: openPackTime
+        });
+
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
-            
+
+            // Add the COUNT_CARDS event to the timeline
+            timeline.push({
+                phase: PHASE.COUNT_CARDS,
+                pack: currentPack,
+                pick: currentPick,
+                duration: countCardsTime // Uses the new constant
+            });
+
             // Calculate the duration for the specific pick using the helper function
             const duration = calculatePickTime(currentPick, firstPickTime, pickDecrement);
             
@@ -171,26 +194,39 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                 pick: currentPick,
                 duration: duration
             });
-        }
+
+            // Add the PASS_PACK event to the timeline, if there are remaining cards in the pack
+            if (currentPick < picksPerPack) {
+                 timeline.push({
+                    phase: PHASE.PASS_PACK,
+                    pack: currentPack,
+                    pick: currentPick, // The pick that just ended
+                    duration: passPackTime // Uses the new constant
+                    });
+                }
         
-        // Add the REVIEW Phase Event (Insert after every pack, EXCEPT the last one)
-        if (currentPack <= totalPacks) {
-             timeline.push({
+        if (currentPack < totalPacks) {
+            
+            // Calculate deck review time
+            const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
+            
+            // Add the REVIEW Phase Event after finishing each pack, except the last one, to the timeline
+            timeline.push({
                 phase: PHASE.REVIEW,
                 pack: currentPack, 
                 pick: picksPerPack, // Conceptual pick number when review starts
-                duration: currentReviewDuration
-            });
+                duration: currentReviewDuration});
+            }
         }
     }
     
-    // Add the final termination marker (This simplifies the handler logic)
+    // Add the final termination marker (This simplifies the handler logic) to the timeline
      timeline.push({
         phase: PHASE.FINISHED,
         pack: totalPacks,
         pick: picksPerPack,
         duration: 0 // Duration is zero since the draft is over
-    });
+        });
 
     return timeline;
 }
@@ -560,5 +596,3 @@ advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
 revertButton.addEventListener('click', returnToPreviousPhase);
-
-
