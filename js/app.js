@@ -22,9 +22,11 @@ let timerState = {
 const DRAFT_CONFIG_DEFAULTS = { 
     totalPacks: 3,
     picksPerPack: 15,
-    firstPickTime: 60,   // seconds
+    firstPickTime: 70,   // seconds
     pickDecrement: 5,    // seconds
-    reviewTime: 180      // seconds
+    firstDeckReviewTime: 60,      // seconds
+    deckReviewIncrement: 30  // seconds
+
 };
 
 // This will store the draft configuration to use.
@@ -53,14 +55,16 @@ const advanceButton = document.getElementById('advance-button');
 const timerDisplay = document.getElementById('timer-display');
 const statusDisplay = document.getElementById('status-display');
 
-// Config form variables
+// Draft config control and variables
+const profileSelector = document.getElementById('profile-selector');
+
 const totalPacksInput = document.getElementById('packs');
 const picksPerPackInput = document.getElementById('picks');
 const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
-const deckReviewTimeInput = document.getElementById('review-time');
-const wizardsProfileButton = document.getElementById('wizards-profile-button');
-const testProfileButton = document.getElementById('test-profile-button');
+const firstDeckReviewTimeInput = document.getElementById('first-review-time');
+const deckReviewIncrementInput = document.getElementById('review-increment');
+
 
 // 3. Functions
 
@@ -105,29 +109,36 @@ function playBeep(frequency = 440, duration = 200) {
 
 // Data and config
 
-function loadDefaultProfile() {
-    const profile = defaultProfiles.wizardsStandard;
-    totalPacksInput.value = profile.totalPacks;
-    picksPerPackInput.value = profile.picksPerPack;
-    firstPickTimeInput.value = profile.firstPickTime;
-    pickDecrementInput.value = profile.pickDecrement;
-    deckReviewTimeInput.value = profile.deckReviewTime;
-}
+/**
+ * Loads the predefined configuration data from the defaultProfiles object
+ * and populates the input fields in the configuration form based on the selection.
+ */
+function loadSelectedProfile() {
+    const selectedKey = profileSelector.value;
 
-function loadTestProfile() {
-    const profile = defaultProfiles.testConfig;
+    // Check if the user selected the placeholder option (which has an empty value)
+    if (!selectedKey) {
+        return;
+    }
+
+    // Access the profile using the selected key (e.g., 'wizardsStandard')
+    const profile = defaultProfiles[selectedKey];
+
+    // Map the profile data to the form inputs
+
     totalPacksInput.value = profile.totalPacks;
     picksPerPackInput.value = profile.picksPerPack;
     firstPickTimeInput.value = profile.firstPickTime;
     pickDecrementInput.value = profile.pickDecrement;
-    deckReviewTimeInput.value = profile.deckReviewTime;
+    firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
+    deckReviewIncrementInput.value = profile.deckReviewIncrement;
 }
 
 // Timer logic
 
 function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
     const time = firstPickTime - (currentPickNumber - 1) * pickDecrement;
-    return Math.max(0, time);
+    return Math.max(3, time); // truncate minimum pick time to 3 seconds to prevent 0 and negative durations
 }
 
 /**
@@ -136,14 +147,16 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
  * @param {number} picksPerPack The number of picks per pack.
  * @param {number} firstPickTime The time for the very first pick.
  * @param {number} pickDecrement The time to subtract from each subsequent pick.
- * @param {number} reviewTime The time for the deck review phase.
+ * @param {number} firstDeckReviewTime The time for the first deck review phase.
+ * @param {number} deckReviewTime The time to add to each subsequent deck review phase.
  * @returns {Array<Object>} The full sequence of draft events.
  */
-function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime) {
+function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement) {
     const timeline = [];
 
     // Loop through each pack
     for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
+        const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
         
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
@@ -166,7 +179,7 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                 phase: PHASE.REVIEW,
                 pack: currentPack, 
                 pick: picksPerPack, // Conceptual pick number when review starts
-                duration: reviewTime
+                duration: currentReviewDuration
             });
         }
     }
@@ -293,13 +306,15 @@ function showConfigScreen() {
  * Initiates the draft process: reads user input, generates the full timeline, 
  * and starts the timer for the first event.
  */
+
 function startDraft() {
     // 1. Read input values from the DOM
     const totalPacks = parseInt(totalPacksInput.value);
     const picksPerPack = parseInt(picksPerPackInput.value);
     const firstPickTime = parseInt(firstPickTimeInput.value);
     const pickDecrement = parseInt(pickDecrementInput.value);
-    const reviewTime = parseInt(deckReviewTimeInput.value);
+    const firstDeckReviewTime = parseInt(firstDeckReviewTimeInput.value);
+    const deckReviewIncrement = parseInt(deckReviewIncrementInput.value);
 
     // 1. INITIALIZE DRAFT CONFIG
 
@@ -308,14 +323,15 @@ function startDraft() {
         picksPerPack: picksPerPack,
         firstPickTime: firstPickTime, 
         pickDecrement: pickDecrement,
-        reviewTime: reviewTime
+        firstDeckReviewTime: firstDeckReviewTime,
+        deckReviewIncrement: deckReviewIncrement,
     };
 
     // 3. GENERATE THE TIMELINE BASE ON INPUT CONFIG AND POINT TO FIRST ELEMENT
 
     timelineState = {
         timeline: generateDraftTimeline(
-        totalPacks, picksPerPack, firstPickTime, pickDecrement, reviewTime
+        totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement
     ), 
         index: 0,
     };
@@ -538,8 +554,7 @@ function reset() {
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
-wizardsProfileButton.addEventListener('click', loadDefaultProfile);
-testProfileButton.addEventListener('click', loadTestProfile);
+profileSelector.addEventListener('change', loadSelectedProfile); 
 
 advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);

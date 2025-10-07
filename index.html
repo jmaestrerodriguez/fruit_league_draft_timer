@@ -113,14 +113,23 @@
             <input type="number" id="pick-decrement" value="5">
         </div>
         <div>
-            <label for="review-time">Deck Review Time (seconds):</label>
-            <input type="number" id="review-time" value="180">
+            <label for="first-review-time">First Deck Review Time (seconds):</label>
+            <input type="number" id="first-review-time" value="60">
+        </div>
+        <div>
+            <label for="review-increment">Deck Review Time Increment (seconds):</label>
+            <input type="number" id="review-increment" value="30">
         </div>
         <div class="profile-controls">
-            <button id="wizards-profile-button">Load Wizards Standard</button>
-            <button id="test-profile-button">Load Test Config</button>
+            <label for="profile-selector">Load Draft Profile:</label>
+            
+            <select id="profile-selector">
+                <option value="">-- Select a Profile --</option>
+                <option value="fruitLeagueCubePod1">Fruit League Cube - Pod 1</option>
+                <option value="testConfig">Test Config</option>
+            </select>
+            
         </div>
-
         <button id="start-draft-button">Start Draft!</button>
     </div>
 
