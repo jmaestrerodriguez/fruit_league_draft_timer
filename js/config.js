@@ -10,7 +10,10 @@ const defaultProfiles = {
         firstPickTime: 70,
         pickDecrement: 5,
         firstDeckReviewTime: 60,
-        deckReviewIncrement: 30
+        deckReviewIncrement: 30,
+        openPackTime: 10,
+        countCardsTime: 5,
+        passPackTime: 5
     },
     // for testing purposes
     testConfig: {
@@ -19,6 +22,9 @@ const defaultProfiles = {
         firstPickTime: 2,
         pickDecrement: 1,
         firstDeckReviewTime: 2,
-        deckReviewIncrement: 1
+        deckReviewIncrement: 1,
+        openPackTime: 10,
+        countCardsTime: 5,
+        passPackTime: 5
     },
 };

@@ -3,9 +3,12 @@
 // 1. PHASE CONSTANTS
 // These fixed values define the explicit states of the draft. Use ALL CAPS for constants.
 const PHASE = {
-    PICK: 'PICK',
-    REVIEW: 'REVIEW',
-    FINISHED: 'FINISHED'
+    OPEN_PACK: 'OPEN_PACK',    // Open the booster pack
+    COUNT_CARDS: 'COUNT_CARDS', // Count cards before selecting
+    PASS_PACK: 'PASS_PACK',     // Pass the pack to the next player
+    PICK: 'PICK', // Pick the card from the pack
+    REVIEW: 'REVIEW', // Review the deck between packs
+    FINISHED: 'FINISHED' // Draft is finised
 };
 
 // 2. MUTABLE TIMER STATE (Encapsulates the clock's real-time status)
@@ -25,8 +28,10 @@ const DRAFT_CONFIG_DEFAULTS = {
     firstPickTime: 70,   // seconds
     pickDecrement: 5,    // seconds
     firstDeckReviewTime: 60,      // seconds
-    deckReviewIncrement: 30  // seconds
-
+    deckReviewIncrement: 30,  // seconds
+    openPackTime: 10,     // Time to open the pack
+    countCardsTime: 5,      // Time to count cards
+    passPackTime: 5         // Time to pass the pack
 };
 
 // This will store the draft configuration to use.
@@ -50,7 +55,8 @@ const startDraftButton = document.getElementById('start-draft-button');
 const revertButton = document.getElementById('revert-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
-const advanceButton = document.getElementById('advance-button'); 
+const advanceButton = document.getElementById('advance-button');
+
 
 const timerDisplay = document.getElementById('timer-display');
 const statusDisplay = document.getElementById('status-display');
@@ -64,7 +70,9 @@ const firstPickTimeInput = document.getElementById('pick-1-time');
 const pickDecrementInput = document.getElementById('pick-decrement');
 const firstDeckReviewTimeInput = document.getElementById('first-review-time');
 const deckReviewIncrementInput = document.getElementById('review-increment');
-
+const openPackTimeInput = document.getElementById('open-pack-time');
+const countCardsTimeInput = document.getElementById('count-cards-time');
+const passPackTimeInput = document.getElementById('pass-pack-time');
 
 // 3. Functions
 
@@ -132,6 +140,9 @@ function loadSelectedProfile() {
     pickDecrementInput.value = profile.pickDecrement;
     firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
     deckReviewIncrementInput.value = profile.deckReviewIncrement;
+    openPackTimeInput.value = profile.openPackTime;
+    countCardsTimeInput.value = profile.countCardsTime;
+    passPackTimeInput.value = profile.passPackTime;
 }
 
 // Timer logic
@@ -154,13 +165,33 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
 function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement) {
     const timeline = [];
 
+    // --- TEMPORARY CONSTANTS for new short phases (Can be moved to inputs later) ---
+    const openPackTime = 10; 
+    const countCardsTime = 5; 
+    const passPackTime = 5;  
+
     // Loop through each pack
     for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
-        const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
         
+        // Add the OPEN_PACK event to the timeline
+        timeline.push({
+            phase: PHASE.OPEN_PACK,
+            pack: currentPack,
+            pick: 0,
+            duration: openPackTime
+        });
+
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
-            
+
+            // Add the COUNT_CARDS event to the timeline
+            timeline.push({
+                phase: PHASE.COUNT_CARDS,
+                pack: currentPack,
+                pick: currentPick,
+                duration: countCardsTime // Uses the new constant
+            });
+
             // Calculate the duration for the specific pick using the helper function
             const duration = calculatePickTime(currentPick, firstPickTime, pickDecrement);
             
@@ -171,26 +202,38 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
                 pick: currentPick,
                 duration: duration
             });
-        }
-        
-        // Add the REVIEW Phase Event (Insert after every pack, EXCEPT the last one)
-        if (currentPack <= totalPacks) {
-             timeline.push({
+
+            // Add the PASS_PACK event to the timeline, if there are remaining cards in the pack
+            if (currentPick < picksPerPack) {
+                 timeline.push({
+                    phase: PHASE.PASS_PACK,
+                    pack: currentPack,
+                    pick: currentPick, // The pick that just ended
+                    duration: passPackTime // Uses the new constant
+                    });
+                }
+            }
+        if (currentPack < totalPacks) {
+            
+            // Calculate deck review time
+            const currentReviewDuration = firstDeckReviewTime + (currentPack - 1) * deckReviewIncrement;
+            
+            // Add the REVIEW Phase Event after finishing each pack, except the last one, to the timeline
+            timeline.push({
                 phase: PHASE.REVIEW,
                 pack: currentPack, 
                 pick: picksPerPack, // Conceptual pick number when review starts
-                duration: currentReviewDuration
-            });
-        }
+                duration: currentReviewDuration});
+            }
     }
     
-    // Add the final termination marker (This simplifies the handler logic)
+    // Add the final termination marker (This simplifies the handler logic) to the timeline
      timeline.push({
         phase: PHASE.FINISHED,
         pack: totalPacks,
         pick: picksPerPack,
         duration: 0 // Duration is zero since the draft is over
-    });
+        });
 
     return timeline;
 }
@@ -234,14 +277,27 @@ function updateStatusDisplay() {
     }
 
     switch (currentEvent.phase) {
+        
+        case PHASE.OPEN_PACK:
+            statusText = `NEW PACK! Prepare Pack ${currentEvent.pack} of ${totalPacks}`;
+            break;
+            
+        case PHASE.COUNT_CARDS:
+            statusText = `COUNT CARDS | Ready for Pick ${currentEvent.pick}`;
+            break;
+            
         case PHASE.PICK:
-            // Example: Pack 1 of 3 / Pick 5 of 15
+            // The standard selection phase
             statusText = `Pack ${currentEvent.pack} of ${totalPacks} / Pick ${currentEvent.pick} of ${totalPicksPerPack}`;
             break;
 
+        case PHASE.PASS_PACK:
+            statusText = `PASS PACK | Pick ${currentEvent.pick} Done`;
+            break;
+
         case PHASE.REVIEW:
-            // Example: DECK REVIEW: Pack 1 of 3 Finished
-            statusText = `DECK REVIEW: Pack ${currentEvent.pack} of ${totalPacks} Finished`;
+            // Deck Review Phase
+            statusText = `DECK REVIEW | Pack ${currentEvent.pack} Finished`;
             break;
 
         default:
@@ -560,5 +616,3 @@ advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
 revertButton.addEventListener('click', returnToPreviousPhase);
-
-
