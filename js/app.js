@@ -277,14 +277,27 @@ function updateStatusDisplay() {
     }
 
     switch (currentEvent.phase) {
+        
+        case PHASE.OPEN_PACK:
+            statusText = `NEW PACK! Prepare Pack ${currentEvent.pack} of ${totalPacks}`;
+            break;
+            
+        case PHASE.COUNT_CARDS:
+            statusText = `COUNT CARDS | Ready for Pick ${currentEvent.pick}`;
+            break;
+            
         case PHASE.PICK:
-            // Example: Pack 1 of 3 / Pick 5 of 15
+            // The standard selection phase
             statusText = `Pack ${currentEvent.pack} of ${totalPacks} / Pick ${currentEvent.pick} of ${totalPicksPerPack}`;
             break;
 
+        case PHASE.PASS_PACK:
+            statusText = `PASS PACK | Pick ${currentEvent.pick} Done`;
+            break;
+
         case PHASE.REVIEW:
-            // Example: DECK REVIEW: Pack 1 of 3 Finished
-            statusText = `DECK REVIEW: Pack ${currentEvent.pack} of ${totalPacks} Finished`;
+            // Deck Review Phase
+            statusText = `DECK REVIEW | Pack ${currentEvent.pack} Finished`;
             break;
 
         default:
