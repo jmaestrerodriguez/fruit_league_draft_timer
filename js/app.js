@@ -22,7 +22,7 @@ let timerState = {
 const DRAFT_CONFIG_DEFAULTS = { 
     totalPacks: 3,
     picksPerPack: 15,
-    firstPickTime: 60,   // seconds
+    firstPickTime: 70,   // seconds
     pickDecrement: 5,    // seconds
     firstDeckReviewTime: 60,      // seconds
     deckReviewIncrement: 30  // seconds
@@ -138,7 +138,7 @@ function loadSelectedProfile() {
 
 function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
     const time = firstPickTime - (currentPickNumber - 1) * pickDecrement;
-    return Math.max(0, time);
+    return Math.max(3, time); // truncate minimum pick time to 3 seconds to prevent 0 and negative durations
 }
 
 /**
