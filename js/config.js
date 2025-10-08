@@ -23,8 +23,8 @@ const defaultProfiles = {
         pickDecrement: 1,
         firstDeckReviewTime: 2,
         deckReviewIncrement: 1,
-        openPackTime: 10,
-        countCardsTime: 5,
-        passPackTime: 5
+        openPackTime: 2,
+        countCardsTime: 2,
+        passPackTime: 2
     },
 };
