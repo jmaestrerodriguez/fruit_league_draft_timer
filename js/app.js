@@ -56,6 +56,10 @@ const revertButton = document.getElementById('revert-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
 const advanceButton = document.getElementById('advance-button');
+const nextPickButton = document.getElementById('next-pick-button');
+const prevPickButton = document.getElementById('prev-pick-button');
+const nextPackButton = document.getElementById('next-pack-button');
+const prevPackButton = document.getElementById('prev-pack-button');
 
 
 const timerDisplay = document.getElementById('timer-display');
@@ -160,15 +164,15 @@ function calculatePickTime(currentPickNumber, firstPickTime, pickDecrement) {
  * @param {number} pickDecrement The time to subtract from each subsequent pick.
  * @param {number} firstDeckReviewTime The time for the first deck review phase.
  * @param {number} deckReviewTime The time to add to each subsequent deck review phase.
+ * @param {number} openPackTime The time to open the pack.
+ * @param {number} countCardsTime The time to count the cards.
+ * @param {number} passPackTime The time to pass the pack.
  * @returns {Array<Object>} The full sequence of draft events.
  */
-function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement) {
+function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement,openPackTime, countCardsTime, passPackTime) {
     const timeline = [];
 
     // --- TEMPORARY CONSTANTS for new short phases (Can be moved to inputs later) ---
-    const openPackTime = 10; 
-    const countCardsTime = 5; 
-    const passPackTime = 5;  
 
     // Loop through each pack
     for (let currentPack = 1; currentPack <= totalPacks; currentPack++) {
@@ -371,6 +375,9 @@ function startDraft() {
     const pickDecrement = parseInt(pickDecrementInput.value);
     const firstDeckReviewTime = parseInt(firstDeckReviewTimeInput.value);
     const deckReviewIncrement = parseInt(deckReviewIncrementInput.value);
+    const openPackTime = parseInt(openPackTimeInput.value);
+    const countCardsTime = parseInt(countCardsTimeInput.value);
+    const passPackTime = parseInt(passPackTimeInput.value); 
 
     // 1. INITIALIZE DRAFT CONFIG
 
@@ -381,13 +388,18 @@ function startDraft() {
         pickDecrement: pickDecrement,
         firstDeckReviewTime: firstDeckReviewTime,
         deckReviewIncrement: deckReviewIncrement,
+        openPackTime: openPackTime,
+        countCardsTime: countCardsTime,
+        passPackTime: passPackTime
     };
 
     // 3. GENERATE THE TIMELINE BASE ON INPUT CONFIG AND POINT TO FIRST ELEMENT
 
     timelineState = {
         timeline: generateDraftTimeline(
-        totalPacks, picksPerPack, firstPickTime, pickDecrement, firstDeckReviewTime, deckReviewIncrement
+        totalPacks, picksPerPack, firstPickTime, pickDecrement, 
+        firstDeckReviewTime, deckReviewIncrement,
+        openPackTime, countCardsTime, passPackTime
     ), 
         index: 0,
     };
@@ -607,6 +619,71 @@ function reset() {
     showConfigScreen();
 }
 
+/**
+ * Executes a state jump to the next/previous event of a specific phase type.
+ * This is the unified function called by all jump buttons.
+ * @param {string} targetPhase - The PHASE constant to search for (e.g., PHASE.COUNT_CARDS).
+ * @param {number} direction - Search direction (+1 for forward, -1 for backward).
+ */
+function jumpToEvent(targetPhase, direction) {
+    // 1. Find the target index using the search helper
+    const targetIndex = findEventIndex(targetPhase, direction); 
+
+    // 2. Boundary Check: If the target wasn't found (returns -1) or is out of bounds, end the draft.
+    if (targetIndex === -1 || targetIndex >= timelineState.timeline.length) {
+        console.warn(`Jump failed. Target phase ${targetPhase} not found in this direction.`);
+        return endDraft(); 
+    }
+
+    // 3. State Cleanup: Stop the clock and clear pause state.
+    if (timerState.timerId) { clearInterval(timerState.timerId); }
+    timerState.timerId = null;
+    timerState.isPaused = false; 
+
+    // 4. CRITICAL INDEX MANIPULATION (The Symmetric Trick): 
+    // We set the index to the position BEFORE the target. 
+    // This is because handlePhaseTransition() will immediately execute an index++.
+    // Target Index (N) -> Set Index to (N-1) -> Handler runs (N-1 + 1 = N)
+    timelineState.index = targetIndex - 1; 
+
+    // 5. Trigger FSM: Execute the transition logic.
+    // This advances the index to the final target (N) and starts the timer.
+    handlePhaseTransition();
+    
+    console.log(`Timeline jumped to index ${targetIndex}.`);
+}
+
+/**
+ * Searches the timeline array for the next or previous event of a specific phase type.
+ * This is the helper function for the advanced Jump/Skip controls.
+ * @param {string} targetPhase - The PHASE constant to search for (e.g., PHASE.PICK).
+ * @param {number} direction - Search direction (+1 for forward, -1 for backward).
+ * @returns {number} The index of the target event, or -1 if the end is reached.
+ */
+function findEventIndex(targetPhase, direction) {
+    // Start searching from the position immediately after/before the current index.
+    // This ensures we don't return the current phase as the 'next' phase.
+    const startIndex = timelineState.index + direction;
+    
+    // Loop through the timeline in the specified direction
+    // The loop continues as long as 'i' stays within the array boundaries (0 to length - 1).
+    for (let i = startIndex; i >= 0 && i < timelineState.timeline.length; i += direction) {
+        
+        const event = timelineState.timeline[i];
+
+        // Check if the phase matches the target (e.g., PHASE.REVIEW)
+        if (event.phase === targetPhase) {
+            return i;
+        }
+        
+        // Optional safety break: if we pass the array limits without a match, we exit.
+        // This is mainly handled by the loop condition, but good for defensive coding.
+    }
+    
+    // Target phase not found in the remaining timeline.
+    return -1; 
+}
+
 // Initialization
 
 startDraftButton.addEventListener('click', startDraft);
@@ -616,3 +693,7 @@ advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
 revertButton.addEventListener('click', returnToPreviousPhase);
+nextPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, 1));
+prevPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, -1));
+nextPackButton.addEventListener('click', () => jumpToEvent(PHASE.OPEN_PACK, 1));
+prevPackButton.addEventListener('click', () => jumpToEvent(PHASE.OPEN_PACK, -1));
