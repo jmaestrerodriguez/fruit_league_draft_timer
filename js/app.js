@@ -52,10 +52,10 @@ const timerScreen = document.getElementById('timer-container');
 
 // Timer controls and displays
 const startDraftButton = document.getElementById('start-draft-button');
-const revertButton = document.getElementById('revert-button');
+const prevPhaseButton = document.getElementById('prev-phase-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
-const advanceButton = document.getElementById('advance-button');
+const nextPhaseButton = document.getElementById('next-phase-button');
 const nextPickButton = document.getElementById('next-pick-button');
 const prevPickButton = document.getElementById('prev-pick-button');
 const nextPackButton = document.getElementById('next-pack-button');
@@ -63,7 +63,9 @@ const prevPackButton = document.getElementById('prev-pack-button');
 
 
 const timerDisplay = document.getElementById('timer-display');
-const statusDisplay = document.getElementById('status-display');
+const phaseDisplay = document.getElementById('phase-display');
+const packStatusText = document.getElementById('pack-status-text');
+const pickStatusText = document.getElementById('pick-status-text');
 
 // Draft config control and variables
 const profileSelector = document.getElementById('profile-selector');
@@ -261,55 +263,74 @@ function updateTimer() {
 }
 
 /**
- * Updates the display to show the current Pack, Pick, and Phase.
- * Reads the current state from the global timeline array (Source of Truth).
+ * Updates the structured display (Phase, Pack, Pick lines) based on the current timeline event.
+ * Reads the current state from the global timeline array.
  */
 function updateStatusDisplay() {
-    // 1. Get the current event object from the timeline array
+    // 1. Get the current event object (Source of Truth)
     const currentEvent = timelineState.timeline[timelineState.index];
     
-    // 2. Get the fixed total configuration (for "X of Y" display)
+    // 2. Get the fixed total configuration
     const totalPacks = currentDraftConfig.totalPacks;
     const totalPicksPerPack = currentDraftConfig.picksPerPack;
 
-    let statusText = '';
+    let phaseText = '';
+    let packLineText = '';
+    let pickLineText = ''; // Used for PICK phase details
 
-    // Handle the pre-start state where the timeline might not be fully initialized
+    // --- Boundary and Finished State Check ---
     if (!currentEvent || currentEvent.phase === PHASE.FINISHED) {
-         statusDisplay.innerText = (currentEvent && currentEvent.phase === PHASE.FINISHED) ? 'DRAFT COMPLETE!' : 'Ready to Start';
+         phaseDisplay.innerText = 'DRAFT COMPLETE!';
+         packStatusText.innerText = ''; // Clear middle line
+         pickStatusText.innerText = 'Press RESET to start a new draft.';
          return;
     }
 
+    // 3. Determine status and structure based on the active PHASE
     switch (currentEvent.phase) {
         
         case PHASE.OPEN_PACK:
-            statusText = `NEW PACK! Prepare Pack ${currentEvent.pack} of ${totalPacks}`;
+            phaseText = 'SETUP PHASE: OPEN PACK';
+            packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`;
             break;
-            
+        
         case PHASE.COUNT_CARDS:
-            statusText = `COUNT CARDS | Ready for Pick ${currentEvent.pick}`;
-            break;
-            
-        case PHASE.PICK:
-            // The standard selection phase
-            statusText = `Pack ${currentEvent.pack} of ${totalPacks} / Pick ${currentEvent.pick} of ${totalPicksPerPack}`;
+            phaseText = 'SETUP PHASE: COUNT CARDS';
+            packLineText = `Ready for Pick ${currentEvent.pick}`;
             break;
 
         case PHASE.PASS_PACK:
-            statusText = `PASS PACK | Pick ${currentEvent.pick} Done`;
+            phaseText = 'TRANSITION: PASS PACK';
+            packLineText = `Pick ${currentEvent.pick} Done`;
             break;
 
         case PHASE.REVIEW:
-            // Deck Review Phase
-            statusText = `DECK REVIEW | Pack ${currentEvent.pack} Finished`;
+            phaseText = 'DECK REVIEW';
+            packLineText = `Pack ${currentEvent.pack} of ${totalPacks} Finished`;
             break;
 
+        case PHASE.PICK:
+            phaseText = 'CARD SELECTION';
+            packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`; // e.g., Pack 1 of 3
+            pickLineText = `Pick ${currentEvent.pick} of ${totalPicksPerPack}`; // e.g., Pick 5 of 15
+            break;
+        
         default:
-            statusText = 'Initializing...';
+            phaseText = 'Initializing...';
             break;
     }
 
-    statusDisplay.innerText = statusText;
+    // 4. Update the DOM elements based on the determined text
+    phaseDisplay.innerText = phaseText;
+    packStatusText.innerText = packLineText;
+    
+    // The Pick line is only complex during the PICK phase, otherwise it should be cleared or minimal.
+    if (currentEvent.phase === PHASE.PICK) {
+         pickStatusText.innerText = pickLineText;
+    } else {
+        // Clear the pick line during setup, review, etc.
+        pickStatusText.innerText = ''; 
+    }
 }
 
 /**
@@ -689,10 +710,10 @@ function findEventIndex(targetPhase, direction) {
 startDraftButton.addEventListener('click', startDraft);
 profileSelector.addEventListener('change', loadSelectedProfile); 
 
-advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
-revertButton.addEventListener('click', returnToPreviousPhase);
+nextPhaseButton.addEventListener('click', jumpToNextPhase);
+prevPhaseButton.addEventListener('click', returnToPreviousPhase);
 nextPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, 1));
 prevPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, -1));
 nextPackButton.addEventListener('click', () => jumpToEvent(PHASE.OPEN_PACK, 1));
