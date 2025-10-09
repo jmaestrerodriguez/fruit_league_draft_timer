@@ -52,10 +52,10 @@ const timerScreen = document.getElementById('timer-container');
 
 // Timer controls and displays
 const startDraftButton = document.getElementById('start-draft-button');
-const prevPhaseButton = document.getElementById('prev-phase-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
 const nextPhaseButton = document.getElementById('next-phase-button');
+const prevPhaseButton = document.getElementById('prev-phase-button');
 const nextPickButton = document.getElementById('next-pick-button');
 const prevPickButton = document.getElementById('prev-pick-button');
 const nextPackButton = document.getElementById('next-pack-button');
@@ -280,9 +280,7 @@ function updateStatusDisplay() {
 
     // --- Boundary and Finished State Check ---
     if (!currentEvent || currentEvent.phase === PHASE.FINISHED) {
-         phaseDisplay.innerText = 'DRAFT COMPLETE!';
-         packStatusText.innerText = ''; // Clear middle line
-         pickStatusText.innerText = 'Press RESET to start a new draft.';
+         phaseText = 'END';
          return;
     }
 
@@ -577,7 +575,7 @@ function endDraft() {
     timerState.timerId = null;
 
     // 2. Display message
-    timerDisplay.innerText = "DRAFT COMPLETE!";
+    timerDisplay.innerText = "END!";
 
     // Waiting for user input
 }

@@ -25,19 +25,14 @@ body {
 #timer-container {
     text-align: center;
     display: none;
+    width: 90%;
+    max-width: 500px; 
 }
 
 #timer-display {
     font-size: 8rem;
     font-weight: bold;
     letter-spacing: 0.1em;
-}
-
-#status-display {
-    font-size: 1.5rem;
-    font-weight: bold;
-    letter-spacing: 0.1em;
-    margin-bottom: 10px;
 }
 
 .controls button {
@@ -53,6 +48,22 @@ body {
 
 .controls button:hover {
     background-color: #616161;
+}
+
+.control-row {
+    display: grid; 
+    
+    /* CRITICAL: Defines 3 columns: 
+       1. Left Button (Fixed 120px) 
+       2. Text (Flexible 1fr, takes remaining space) 
+       3. Right Button (Fixed 120px) */
+    grid-template-columns: 1fr 3fr 1fr; 
+    
+    gap: 10px; /* Spacing between columns */
+    
+    /* General row styling */
+    align-items: center; 
+    margin-bottom: 8px;
 }
 
 .nested-input {
