@@ -7,7 +7,7 @@ const PHASE = {
     COUNT_CARDS: 'COUNT_CARDS', // Count cards before selecting
     PASS_PACK: 'PASS_PACK',     // Pass the pack to the next player
     PICK: 'PICK', // Pick the card from the pack
-    REVIEW: 'REVIEW', // Review the deck between packs
+    REVIEW: 'DECK REVIEW', // Review the deck between packs
     FINISHED: 'FINISHED' // Draft is finised
 };
 
@@ -288,29 +288,23 @@ function updateStatusDisplay() {
     switch (currentEvent.phase) {
         
         case PHASE.OPEN_PACK:
-            phaseText = 'SETUP PHASE: OPEN PACK';
-            packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`;
+            phaseText = 'OPEN PACK';
             break;
         
         case PHASE.COUNT_CARDS:
-            phaseText = 'SETUP PHASE: COUNT CARDS';
-            packLineText = `Ready for Pick ${currentEvent.pick}`;
+            phaseText = 'COUNT CARDS';
             break;
 
         case PHASE.PASS_PACK:
-            phaseText = 'TRANSITION: PASS PACK';
-            packLineText = `Pick ${currentEvent.pick} Done`;
+            phaseText = 'PASS PACK';
             break;
 
         case PHASE.REVIEW:
             phaseText = 'DECK REVIEW';
-            packLineText = `Pack ${currentEvent.pack} of ${totalPacks} Finished`;
             break;
 
         case PHASE.PICK:
             phaseText = 'CARD SELECTION';
-            packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`; // e.g., Pack 1 of 3
-            pickLineText = `Pick ${currentEvent.pick} of ${totalPicksPerPack}`; // e.g., Pick 5 of 15
             break;
         
         default:
@@ -318,16 +312,18 @@ function updateStatusDisplay() {
             break;
     }
 
+    packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`; // e.g., Pack 1 of 3
+    pickLineText = `Pick ${currentEvent.pick} of ${totalPicksPerPack}`; // e.g., Pick 5 of 15
+
     // 4. Update the DOM elements based on the determined text
     phaseDisplay.innerText = phaseText;
     packStatusText.innerText = packLineText;
     
-    // The Pick line is only complex during the PICK phase, otherwise it should be cleared or minimal.
-    if (currentEvent.phase === PHASE.PICK) {
-         pickStatusText.innerText = pickLineText;
+    // The Pick line is always visible except during the OPEN_PACK and REVIEW phases.
+    if (currentEvent.phase === PHASE.OPEN_PACK || currentEvent.phase === PHASE.REVIEW) {
+         pickStatusText.innerText = ''; 
     } else {
-        // Clear the pick line during setup, review, etc.
-        pickStatusText.innerText = ''; 
+        pickStatusText.innerText = pickLineText;
     }
 }
 
