@@ -250,12 +250,16 @@ function updateTimer() {
         handlePhaseTransition();;
         return;
     }
+
+    const currentEvent = timelineState.timeline[timelineState.index];
+    const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW];
+
     if (timerState.remainingTime === 1) {
         playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
-    } else if (timerState.remainingTime === 11) {
+    } else if (timerState.remainingTime === 6 && allAlertsPhases.includes(currentEvent.phase)) {
+        playBeep(900, 300); // High-priority alert (high pitch, longer tone) 
+    } else if (timerState.remainingTime === 11 && allAlertsPhases.includes(currentEvent.phase)) {
         playBeep(700, 100); // Soft warning (mid pitch, short tone)
-    } else if (timerState.remainingTime === 6) {
-        playBeep(900, 300); // High-priority alert (high pitch, longer tone)
     }
 
     timerState.remainingTime--;
