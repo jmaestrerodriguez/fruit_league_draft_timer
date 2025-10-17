@@ -79,7 +79,7 @@ body {
     border: none;
     border-radius: 5px;
     cursor: pointer;
-    background-color: #378805; /* A clear "go" color */
+    background-color: #4CAF50; /* A clear "go" color */
     color: var(--text-color);
 }
 
@@ -142,6 +142,7 @@ hr {
     background-color: var(--primary-accent-hover);
 }
 
+
 /* The main Pause/Reset buttons */
 .basic-controls {
     display: grid;
@@ -165,6 +166,9 @@ hr {
     background-color: var(--primary-accent-hover);
 }
 
+#pause-button {
+    background-color: #F57C00;
+}
 
 /* --- 4. LARGER SCREEN ADJUSTMENTS --- */
 /* This @media query applies styles ONLY if the screen is 768px or wider. */
