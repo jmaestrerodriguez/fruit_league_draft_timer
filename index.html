@@ -6,7 +6,6 @@
     <title>MTG Timer</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
 
-    <link rel="manifest" href="manifest.json">
 
     <link rel="apple-touch-icon" href="icons/apple-icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -92,41 +91,92 @@
 </head>
 <body>
     
-    <h1>DRAFT!</h1>
+    <h1></h1>
     
     <div id="config-screen">
-        <h2>Timer Configuration</h2>
+        <h2>DRAFT TIMER CONFIGURATION</h2>
+            <h3>1. <strong>LOAD</strong> base draft profile</h3>
+            <div class="profile-controls">
+                <label for="profile-selector"></label>
+                
+                <select id="profile-selector">
+                    <option value=""></option>
+                    <option value="fruitLeagueCubePod1">Fruit League Cube - Pod 1</option>
+                    <option value="testConfig">Test Config</option>
+                </select>
+                
+            </div>
+            <h3>2. <strong>FINE-TUNE</strong> if needed</h3>
+            <div>
+                <label for="packs"><strong>Packs</strong> per player:</label>
+            <input type="number" id="packs"  value="3" min="1" max="15" required>
+            </div>
+                <div class="nested-input"> 
+                    <div>
+                        <label for="open-pack-time"><strong>Open pack</strong> time (seconds):</label>
+                        <input type="number" id="open-pack-time" value="5" min="1" max="30" required>
+                    </div>
+                    <div>
+                        <label for="count-cards-time"><strong>Count cards</strong> time (seconds):</label>
+                        <input type="number" id="count-cards-time" value="10" min="1" max="20" required>
+                    </div>
+                    <div>
+                        <label for="pass-pack-time"><strong>Pass pack</strong> time (seconds):</label>
+                        <input type="number" id="pass-pack-time" value="5" min="1" max="20" required>
+                    </div>
+                </div>
+            <div>
+            <label for="picks"><strong>Cards</strong> per Pack:</label>
+            <input type="number" id="picks"  value="15" min="1" max="30" required>
+            </div>
+                <div class="nested-input">
+                    <div>
+                        <label for="pick-1-time"><strong>First pick</strong> time (seconds):</label>
+                        <input type="number" id="pick-1-time"  value="70" min="1" max="120" required>
+                    </div>
+                    <div>
+                        <label for="pick-decrement">Pick time <strong>decrement</strong> (seconds):</label>
+                        <input type="number" id="pick-decrement" value="3" min="0" max="60" required>
+                    </div>
+                </div>
         <div>
-            <label for="packs">Number of Packs:</label>
-            <input type="number" id="packs" value="3">
+            <label for="first-review-time"><strong>Deck review</strong> time for first pack (seconds):</label>
+            <input type="number" id="first-review-time"  value="60" min="1" max="120" required>
         </div>
+            <div class="nested-input">
+                <div>
+                    <label for="review-increment">Deck review time <strong>increment</strong> (seconds):</label>
+                    <input type="number" id="review-increment" value="30" min="1" max="60" required>
+                </div>
+            </div>
         <div>
-            <label for="picks">Picks per Pack:</label>
-            <input type="number" id="picks" value="15">
+            <button id="start-draft-button">START DRAFT</button>
         </div>
-        <div>
-            <label for="pick-1-time">Time for Pick 1 (seconds):</label>
-            <input type="number" id="pick-1-time" value="60">
-        </div>
-        <div>
-            <label for="pick-decrement">Time Decrement (seconds):</label>
-            <input type="number" id="pick-decrement" value="5">
-        </div>
-        <div>
-            <label for="review-time">Deck Review Time (seconds):</label>
-            <input type="number" id="review-time" value="180">
-        </div>
-        <div class="profile-controls">
-            <button id="wizards-profile-button">Load Wizards Standard</button>
-        </div>
-
-        <button id="start-draft-button">Start Draft!</button>
     </div>
 
     <div id="timer-container">
-        <span id="timer-display">10:00</span>
-        <div class="controls">
-            <button id="start-button">Start</button>
+
+        <div class="control-row" id="pack-row-display">
+            <button id="prev-pack-button">◀</button>
+            <span id="pack-status-text">Pack X / Y</span>
+            <button id="next-pack-button">▶</button>
+        </div>
+
+        <div class="control-row" id="pick-row-display">
+            <button id="prev-pick-button">◀</button>
+            <span id="pick-status-text">Pick X / 15</span>
+            <button id="next-pick-button">▶</button>
+        </div>
+
+        <div class="control-row" id="phase-row-display">
+            <button id="prev-phase-button">◀</button>
+            <span id="phase-display">Pack X / Y</span>
+            <button id="next-phase-button">▶</button>
+        </div>        
+        
+        <hr> <span id="timer-display">10:00</span>
+        
+        <div class="basic-controls">
             <button id="pause-button">Pause</button>
             <button id="reset-button">Reset</button>
         </div>
@@ -134,11 +184,6 @@
 
     <script src="js/config.js"></script>
     <script src="js/app.js"></script>
-    <script>
-        if ('serviceWorker' in navigator) {
-             navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
-        }
-    </script>
 
 </body>
 </html>
