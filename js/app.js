@@ -7,7 +7,7 @@ const PHASE = {
     COUNT_CARDS: 'COUNT_CARDS', // Count cards before selecting
     PASS_PACK: 'PASS_PACK',     // Pass the pack to the next player
     PICK: 'PICK', // Pick the card from the pack
-    REVIEW: 'REVIEW', // Review the deck between packs
+    REVIEW: 'DECK REVIEW', // Review the deck between packs
     FINISHED: 'FINISHED' // Draft is finised
 };
 
@@ -52,10 +52,10 @@ const timerScreen = document.getElementById('timer-container');
 
 // Timer controls and displays
 const startDraftButton = document.getElementById('start-draft-button');
-const revertButton = document.getElementById('revert-button');
 const pauseButton = document.getElementById('pause-button');
 const resetButton = document.getElementById('reset-button');
-const advanceButton = document.getElementById('advance-button');
+const nextPhaseButton = document.getElementById('next-phase-button');
+const prevPhaseButton = document.getElementById('prev-phase-button');
 const nextPickButton = document.getElementById('next-pick-button');
 const prevPickButton = document.getElementById('prev-pick-button');
 const nextPackButton = document.getElementById('next-pack-button');
@@ -63,7 +63,9 @@ const prevPackButton = document.getElementById('prev-pack-button');
 
 
 const timerDisplay = document.getElementById('timer-display');
-const statusDisplay = document.getElementById('status-display');
+const phaseDisplay = document.getElementById('phase-display');
+const packStatusText = document.getElementById('pack-status-text');
+const pickStatusText = document.getElementById('pick-status-text');
 
 // Draft config control and variables
 const profileSelector = document.getElementById('profile-selector');
@@ -248,12 +250,16 @@ function updateTimer() {
         handlePhaseTransition();;
         return;
     }
+
+    const currentEvent = timelineState.timeline[timelineState.index];
+    const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW];
+
     if (timerState.remainingTime === 1) {
         playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
-    } else if (timerState.remainingTime === 11) {
+    } else if (timerState.remainingTime === 6 && allAlertsPhases.includes(currentEvent.phase)) {
+        playBeep(900, 300); // High-priority alert (high pitch, longer tone) 
+    } else if (timerState.remainingTime === 11 && allAlertsPhases.includes(currentEvent.phase)) {
         playBeep(700, 100); // Soft warning (mid pitch, short tone)
-    } else if (timerState.remainingTime === 6) {
-        playBeep(900, 300); // High-priority alert (high pitch, longer tone)
     }
 
     timerState.remainingTime--;
@@ -261,55 +267,68 @@ function updateTimer() {
 }
 
 /**
- * Updates the display to show the current Pack, Pick, and Phase.
- * Reads the current state from the global timeline array (Source of Truth).
+ * Updates the structured display (Phase, Pack, Pick lines) based on the current timeline event.
+ * Reads the current state from the global timeline array.
  */
 function updateStatusDisplay() {
-    // 1. Get the current event object from the timeline array
+    // 1. Get the current event object (Source of Truth)
     const currentEvent = timelineState.timeline[timelineState.index];
     
-    // 2. Get the fixed total configuration (for "X of Y" display)
+    // 2. Get the fixed total configuration
     const totalPacks = currentDraftConfig.totalPacks;
     const totalPicksPerPack = currentDraftConfig.picksPerPack;
 
-    let statusText = '';
+    let phaseText = '';
+    let packLineText = '';
+    let pickLineText = ''; // Used for PICK phase details
 
-    // Handle the pre-start state where the timeline might not be fully initialized
+    // --- Boundary and Finished State Check ---
     if (!currentEvent || currentEvent.phase === PHASE.FINISHED) {
-         statusDisplay.innerText = (currentEvent && currentEvent.phase === PHASE.FINISHED) ? 'DRAFT COMPLETE!' : 'Ready to Start';
+         phaseText = 'END';
          return;
     }
 
+    // 3. Determine status and structure based on the active PHASE
     switch (currentEvent.phase) {
         
         case PHASE.OPEN_PACK:
-            statusText = `NEW PACK! Prepare Pack ${currentEvent.pack} of ${totalPacks}`;
+            phaseText = 'OPEN PACK';
             break;
-            
+        
         case PHASE.COUNT_CARDS:
-            statusText = `COUNT CARDS | Ready for Pick ${currentEvent.pick}`;
-            break;
-            
-        case PHASE.PICK:
-            // The standard selection phase
-            statusText = `Pack ${currentEvent.pack} of ${totalPacks} / Pick ${currentEvent.pick} of ${totalPicksPerPack}`;
+            phaseText = 'COUNT CARDS';
             break;
 
         case PHASE.PASS_PACK:
-            statusText = `PASS PACK | Pick ${currentEvent.pick} Done`;
+            phaseText = 'PASS PACK';
             break;
 
         case PHASE.REVIEW:
-            // Deck Review Phase
-            statusText = `DECK REVIEW | Pack ${currentEvent.pack} Finished`;
+            phaseText = 'DECK REVIEW';
             break;
 
+        case PHASE.PICK:
+            phaseText = 'CARD SELECTION';
+            break;
+        
         default:
-            statusText = 'Initializing...';
+            phaseText = 'Initializing...';
             break;
     }
 
-    statusDisplay.innerText = statusText;
+    packLineText = `Pack ${currentEvent.pack} of ${totalPacks}`; // e.g., Pack 1 of 3
+    pickLineText = `Pick ${currentEvent.pick} of ${totalPicksPerPack}`; // e.g., Pick 5 of 15
+
+    // 4. Update the DOM elements based on the determined text
+    phaseDisplay.innerText = phaseText;
+    packStatusText.innerText = packLineText;
+    
+    // The Pick line is always visible except during the OPEN_PACK and REVIEW phases.
+    if (currentEvent.phase === PHASE.OPEN_PACK || currentEvent.phase === PHASE.REVIEW) {
+         pickStatusText.innerText = ''; 
+    } else {
+        pickStatusText.innerText = pickLineText;
+    }
 }
 
 /**
@@ -429,6 +448,7 @@ function togglePause() {
 
         // 3. Optional: Update the button text to prompt the user to resume.
         pauseButton.innerText = 'Resume';
+        pauseButton.style.backgroundColor = '#4CAF50';
         console.log(`Timer Paused at ${timerState.remainingTime}s.`);
 
     } else if (timerState.isPaused) {
@@ -443,6 +463,7 @@ function togglePause() {
 
         // 3. Optional: Update the button text back to 'Pause'.
         pauseButton.innerText = 'Pause';
+        pauseButton.style.backgroundColor = '#F57C00';
         console.log('Timer Resumed.');
     }
 }
@@ -459,7 +480,9 @@ function jumpToNextPhase() {
     }
     
     // 2. Clear pause state
-    timerState.isPaused = false; 
+    timerState.isPaused = false;
+    pauseButton.innerText = 'Pause';
+    pauseButton.style.backgroundColor = '#F57C00';
 
     // 3. Find the index of the next chronological event (direction +1)
     // NOTE: This logic assumes a direct advance to the next element regardless of phase type.
@@ -499,20 +522,23 @@ function returnToPreviousPhase() {
     
     // 2. Clear pause state
     timerState.isPaused = false;
+    pauseButton.innerText = 'Pause';
+    pauseButton.style.backgroundColor = '#F57C00';
     
     // 3. Safety check: Cannot go back past the very start (index 0)
     if (timelineState.index <= 0) {
         console.warn("Timeline control: Cannot go back; already at the start of the draft.");
         // Optional: Update UI to show '0/0' or reset.
-        return;
+        timelineState.index -= 1;
+    } else {
+        // We decrement by TWO steps. This is CRUCIAL because handlePhaseTransition() 
+        // will immediately increment the index by one (index - 2 + 1 = index - 1).
+        timelineState.index -= 2;
     }
 
-    // 4. Set the index for REVERSAL:
-    // We decrement by TWO steps. This is CRUCIAL because handlePhaseTransition() 
-    // will immediately increment the index by one (index - 2 + 1 = index - 1).
-    timelineState.index -= 2; 
 
-    // 5. Trigger the FSM transition logic
+
+    // 4. Trigger the FSM transition logic
     // This call advances the index to the target (N-1) and starts the timer.
     handlePhaseTransition();
     
@@ -529,10 +555,10 @@ function findEventIndex(targetPhase, direction) {
     // Start searching from the position immediately after/before the current index.
     const startIndex = timelineState.index + direction;
     
-    // Check if the search is out of bounds (start or end of the array)
-    if (startIndex < 0 || startIndex >= timelineState.timeline.length) {
-        return -1; // End of timeline reached.
-    }
+    // Check if the search is out of bounds (start of the array)
+    //if (startIndex >= timelineState.timeline.length) {
+    //    return -1; // End of timeline reached.
+    //};
 
     // Loop through the rest of the timeline in the specified direction
     for (let i = startIndex; i >= 0 && i < timelineState.timeline.length; i += direction) {
@@ -545,7 +571,10 @@ function findEventIndex(targetPhase, direction) {
             return i;
         }
     }
-    return -1; // Target phase not found in the remaining timeline.
+
+    if (startIndex > 0) {
+        return timelineState.timeline.length - 1;
+    } else {return 0}; // Target phase not found in the remaining timeline. 0 if jumping back, -1 if moving forward.
 }
 
 
@@ -556,7 +585,7 @@ function endDraft() {
     timerState.timerId = null;
 
     // 2. Display message
-    timerDisplay.innerText = "DRAFT COMPLETE!";
+    timerDisplay.innerText = "END!";
 
     // Waiting for user input
 }
@@ -610,10 +639,12 @@ function reset() {
     // The pointer must return to the start.
     timelineState.index = 0;      
     
-    // 4. RESET DISPLAY AND REMAINING TIME
+    // 4. RESET DISPLAY, PAUSE BUTTON AND REMAINING TIME
     // Sets the counter back to the official default time.
     timerState.remainingTime = DRAFT_CONFIG_DEFAULTS.firstPickTime;
     timerDisplay.innerText = formatTime(timerState.remainingTime);
+    pauseButton.innerText = 'Pause';
+    pauseButton.style.backgroundColor = '#F57C00';
     
     // 5. UI Transition
     showConfigScreen();
@@ -629,8 +660,8 @@ function jumpToEvent(targetPhase, direction) {
     // 1. Find the target index using the search helper
     const targetIndex = findEventIndex(targetPhase, direction); 
 
-    // 2. Boundary Check: If the target wasn't found (returns -1) or is out of bounds, end the draft.
-    if (targetIndex === -1 || targetIndex >= timelineState.timeline.length) {
+    // 2. Boundary Check: If the target wasn't found when jumping ahead (returns -1), end the draft.
+    if (targetIndex >= timelineState.timeline.length) {
         console.warn(`Jump failed. Target phase ${targetPhase} not found in this direction.`);
         return endDraft(); 
     }
@@ -648,40 +679,10 @@ function jumpToEvent(targetPhase, direction) {
 
     // 5. Trigger FSM: Execute the transition logic.
     // This advances the index to the final target (N) and starts the timer.
+    // If there the jump is out of bounds when going to the previous phase, restart the timer in the current phase.
     handlePhaseTransition();
     
     console.log(`Timeline jumped to index ${targetIndex}.`);
-}
-
-/**
- * Searches the timeline array for the next or previous event of a specific phase type.
- * This is the helper function for the advanced Jump/Skip controls.
- * @param {string} targetPhase - The PHASE constant to search for (e.g., PHASE.PICK).
- * @param {number} direction - Search direction (+1 for forward, -1 for backward).
- * @returns {number} The index of the target event, or -1 if the end is reached.
- */
-function findEventIndex(targetPhase, direction) {
-    // Start searching from the position immediately after/before the current index.
-    // This ensures we don't return the current phase as the 'next' phase.
-    const startIndex = timelineState.index + direction;
-    
-    // Loop through the timeline in the specified direction
-    // The loop continues as long as 'i' stays within the array boundaries (0 to length - 1).
-    for (let i = startIndex; i >= 0 && i < timelineState.timeline.length; i += direction) {
-        
-        const event = timelineState.timeline[i];
-
-        // Check if the phase matches the target (e.g., PHASE.REVIEW)
-        if (event.phase === targetPhase) {
-            return i;
-        }
-        
-        // Optional safety break: if we pass the array limits without a match, we exit.
-        // This is mainly handled by the loop condition, but good for defensive coding.
-    }
-    
-    // Target phase not found in the remaining timeline.
-    return -1; 
 }
 
 // Initialization
@@ -689,10 +690,10 @@ function findEventIndex(targetPhase, direction) {
 startDraftButton.addEventListener('click', startDraft);
 profileSelector.addEventListener('change', loadSelectedProfile); 
 
-advanceButton.addEventListener('click', jumpToNextPhase);
 pauseButton.addEventListener('click', togglePause);
 resetButton.addEventListener('click', reset);
-revertButton.addEventListener('click', returnToPreviousPhase);
+nextPhaseButton.addEventListener('click', jumpToNextPhase);
+prevPhaseButton.addEventListener('click', returnToPreviousPhase);
 nextPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, 1));
 prevPickButton.addEventListener('click', () => jumpToEvent(PHASE.COUNT_CARDS, -1));
 nextPackButton.addEventListener('click', () => jumpToEvent(PHASE.OPEN_PACK, 1));

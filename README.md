@@ -1,28 +1,21 @@
 # MTG Draft Timer
 
 ## Description
-This is a regressive timer for Magic: The Gathering drafts. It is a **Progressive Web App (PWA)** that can be installed on any mobile device and works offline, making it perfect for use anywhere.
+This is a customizable draft timer for Magic: The Gathering drafts. It is a **Progressive Web App (PWA)** that can be installed on any mobile device and works offline, making it perfect for use anywhere.
 
-## Project Status: MVP
+## Project Status: Protoype
 
 ### Spec
 
-- **Regressive Timer:** A configurable timer that adapts to the number of packs and picks in a draft, with variable times for each pick.
-- **Dynamic Configuration:** Users can set the number of packs, picks per pack, and time decrements.
-- **Default Profiles:** Includes pre-defined configuration profiles, such as the Wizards of the Coast standard, to quickly populate the form.
-- **Interactive Controls:** `Start`, `Pause`, and `Reset` buttons to manage the draft flow.
 - **Two-Screen UI:** An interface with a configuration screen for inputs and a timer screen for the countdown.
-- **Audio Alerts:** Sound notifications for key draft moments (start of a pick, 5 seconds remaining, and end of time).
-- **Offline Functionality:** The app can be installed on a mobile device and works offline thanks to its Service Worker.
+- **Dynamic Configuration:** Users can set a base draft profile and make fine-tune adjustments.
+- **Default Profiles:** Includes pre-defined configuration profiles, to quickly populate the config form.
+- **Interactive Controls:** `Start`, `Pause`, `Resume`, and `Previous` and `Next` pack/pick/phase control buttons to manage the draft flow.
+- **Audio Alerts:** Sound notifications for key draft moments: alert when each phase ends, and 10/5-seconds-left warnings for card selection and deck review.
 
 ### Tasks
 
-- [ ] Implement the pick time decrement logic
-- [x] Create the configuration form
-- [x] Add default profiles to the form
-- [ ] Implement audio alerts
-- [x] Create the two-screen UI
-- [ ] Manage data persistence
+- **Installable PWA with Offline Functionality:** The app can be installed on a mobile device and works offline thanks to its Service Worker.
 
 ---
 
