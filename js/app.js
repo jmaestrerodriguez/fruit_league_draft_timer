@@ -147,7 +147,8 @@ function loadSelectedProfile() {
     firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
     deckReviewIncrementInput.value = profile.deckReviewIncrement;
     openPackTimeInput.value = profile.openPackTime;
-    countCardsTimeInput.value = profile.countCardsTime;
+    // Removed in v1.1.2
+    //countCardsTimeInput.value = profile.countCardsTime;
     passPackTimeInput.value = profile.passPackTime;
 }
 
@@ -190,13 +191,14 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
 
-            // Add the COUNT_CARDS event to the timeline
-            timeline.push({
-                phase: PHASE.COUNT_CARDS,
-                pack: currentPack,
-                pick: currentPick,
-                duration: countCardsTime // Uses the new constant
-            });
+            // Removed in v1.1.2
+            // Add the COUNT_CARDS event to the timeline 
+            //timeline.push({
+            //    phase: PHASE.COUNT_CARDS,
+            //    pack: currentPack,
+            //    pick: currentPick,
+            //    duration: countCardsTime // Uses the new constant
+            //});
 
             // Calculate the duration for the specific pick using the helper function
             const duration = calculatePickTime(currentPick, firstPickTime, pickDecrement);
@@ -295,12 +297,13 @@ function updateStatusDisplay() {
             phaseText = 'OPEN PACK';
             break;
         
-        case PHASE.COUNT_CARDS:
-            phaseText = 'COUNT CARDS';
-            break;
+        // Removed in v1.1.2
+        //case PHASE.COUNT_CARDS:
+        //    phaseText = 'COUNT CARDS';
+        //    break;
 
         case PHASE.PASS_PACK:
-            phaseText = 'PASS PACK';
+            phaseText = 'PASS & COUNT'; // MErged in v1.1.2
             break;
 
         case PHASE.REVIEW:
@@ -395,7 +398,8 @@ function startDraft() {
     const firstDeckReviewTime = parseInt(firstDeckReviewTimeInput.value);
     const deckReviewIncrement = parseInt(deckReviewIncrementInput.value);
     const openPackTime = parseInt(openPackTimeInput.value);
-    const countCardsTime = parseInt(countCardsTimeInput.value);
+    // Removed in v1.1.2
+    // const countCardsTime = parseInt(countCardsTimeInput.value);
     const passPackTime = parseInt(passPackTimeInput.value); 
 
     // 1. INITIALIZE DRAFT CONFIG
@@ -408,7 +412,8 @@ function startDraft() {
         firstDeckReviewTime: firstDeckReviewTime,
         deckReviewIncrement: deckReviewIncrement,
         openPackTime: openPackTime,
-        countCardsTime: countCardsTime,
+        // Removed in v1.1.2
+        //countCardsTime: countCardsTime,
         passPackTime: passPackTime
     };
 
@@ -418,7 +423,7 @@ function startDraft() {
         timeline: generateDraftTimeline(
         totalPacks, picksPerPack, firstPickTime, pickDecrement, 
         firstDeckReviewTime, deckReviewIncrement,
-        openPackTime, countCardsTime, passPackTime
+        openPackTime, /*countCardsTime  Removed in v1.1.2*/ 0, passPackTime
     ), 
         index: 0,
     };
