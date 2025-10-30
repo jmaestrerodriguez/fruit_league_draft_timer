@@ -16,13 +16,24 @@ const defaultProfiles = {
         passPackTime: 5
     },
     // for testing purposes
-    testConfig: {
+    testConfigPhases: {
         totalPacks: 3,
         picksPerPack: 2,
         firstPickTime: 2,
         pickDecrement: 1,
         firstDeckReviewTime: 2,
         deckReviewIncrement: 1,
+        openPackTime: 2,
+        countCardsTime: 2,
+        passPackTime: 2
+    },
+    testConfigAlerts: {
+        totalPacks: 3,
+        picksPerPack: 2,
+        firstPickTime: 7,
+        pickDecrement: 0,
+        firstDeckReviewTime: 2,
+        deckReviewIncrement: 0,
         openPackTime: 2,
         countCardsTime: 2,
         passPackTime: 2
