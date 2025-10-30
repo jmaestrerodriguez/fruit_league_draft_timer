@@ -91,12 +91,12 @@ function formatTime(seconds) {
 }
 
 /**
- * Generates a simple audio tone (beep) using the Web Audio API.
+ * Generates a simple audio tone (beep) using the Web Audio API to provide sound alerts.
  * This function requires no external sound files and is PWA-safe.
  * @param {number} frequency Tone frequency in Hz (e.g., 440).
  * @param {number} duration Tone duration in milliseconds (e.g., 200).
  */
-function playBeep(frequency = 440, duration = 200) {
+function playBeep(frequency = 440, duration = 200, gain = 1) {
     // 1. Create the Audio Context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
@@ -108,15 +108,18 @@ function playBeep(frequency = 440, duration = 200) {
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
+    const now = audioContext.currentTime;
+
     // 3. Connect the signal chain: Oscillator -> Gain -> Speakers
     oscillator.connect(gainNode);
     gainNode.connect(audioContext.destination);
 
-    // 4. Configure and play the tone
+    // 4. Configure alarm
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(gain, audioContext.currentTime);
 
-    // Start the sound and stop it after the specified duration
+    // 5. Start the alert and stop it after the specified duration
     oscillator.start();
     oscillator.stop(audioContext.currentTime + duration / 1000);
 }
@@ -254,14 +257,15 @@ function updateTimer() {
     }
 
     const currentEvent = timelineState.timeline[timelineState.index];
-    const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW];
+    //const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW]; Removed in v1.1.2
 
-    if (timerState.remainingTime === 1) {
-        playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
-    } else if (timerState.remainingTime === 6 && allAlertsPhases.includes(currentEvent.phase)) {
-        playBeep(900, 300); // High-priority alert (high pitch, longer tone) 
-    } else if (timerState.remainingTime === 11 && allAlertsPhases.includes(currentEvent.phase)) {
-        playBeep(700, 100); // Soft warning (mid pitch, short tone)
+    // Sound Alerts
+    if (timerState.remainingTime === 6 && currentEvent.phase === PHASE.PICK) {
+        playBeep(440, 600, 0.7); // Soft warning (Friendly Alert - single beep)
+    } else if (timerState.remainingTime === 1 && currentEvent.phase === PHASE.PICK) {
+        playBeep(880, 300, 3);  // Pick Time! (Nasty alert)
+    } else if (timerState.remainingTime === 2 && currentEvent.phase === PHASE.REVIEW) {
+        playBeep(440, 1500, 0.5); // Open pack (Nice Alert - longer tone) 
     }
 
     timerState.remainingTime--;
