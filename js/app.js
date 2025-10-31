@@ -265,7 +265,7 @@ function updateTimer() {
     } else if (timerState.remainingTime === 2 && currentEvent.phase === PHASE.PICK) {
         playBeep(660, 1000, 2);  // Pick Time! (Nasty alert)
     } else if (timerState.remainingTime === 3 && currentEvent.phase === PHASE.REVIEW) {
-        playBeep(220, 2000, 0.5); // Open pack (Nice Alert - longer tone) 
+        playBeep(220, 2000, 1); // Open pack (Nice Alert - longer tone) 
     }
 
     timerState.remainingTime--;

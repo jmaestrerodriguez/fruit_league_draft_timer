@@ -32,7 +32,7 @@ const defaultProfiles = {
         picksPerPack: 2,
         firstPickTime: 7,
         pickDecrement: 0,
-        firstDeckReviewTime: 2,
+        firstDeckReviewTime: 4,
         deckReviewIncrement: 0,
         openPackTime: 2,
         countCardsTime: 2,
