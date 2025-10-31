@@ -261,11 +261,11 @@ function updateTimer() {
 
     // Sound Alerts
     if (timerState.remainingTime === 6 && currentEvent.phase === PHASE.PICK) {
-        playBeep(660, 500, 0.5); // Soft warning (Friendly Alert - single beep)
+        playBeep(660, 300, 0.7); // Soft warning (Friendly Alert - single beep)
     } else if (timerState.remainingTime === 2 && currentEvent.phase === PHASE.PICK) {
-        playBeep(660, 1000, 2);  // Pick Time! (Nasty alert)
+        playBeep(660, 700, 1.2);  // Pick Time! (Nasty alert)
     } else if (timerState.remainingTime === 3 && currentEvent.phase === PHASE.REVIEW) {
-        playBeep(220, 2000, 1); // Open pack (Nice Alert - longer tone) 
+        playBeep(440, 2000, 1); // Open pack (Nice Alert - longer tone) 
     }
 
     timerState.remainingTime--;
