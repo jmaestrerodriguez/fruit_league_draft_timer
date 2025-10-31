@@ -91,12 +91,12 @@ function formatTime(seconds) {
 }
 
 /**
- * Generates a simple audio tone (beep) using the Web Audio API.
+ * Generates a simple audio tone (beep) using the Web Audio API to provide sound alerts.
  * This function requires no external sound files and is PWA-safe.
  * @param {number} frequency Tone frequency in Hz (e.g., 440).
  * @param {number} duration Tone duration in milliseconds (e.g., 200).
  */
-function playBeep(frequency = 440, duration = 200) {
+function playBeep(frequency = 440, duration = 200, gain = 1) {
     // 1. Create the Audio Context
     const audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
@@ -108,15 +108,18 @@ function playBeep(frequency = 440, duration = 200) {
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
+    const now = audioContext.currentTime;
+
     // 3. Connect the signal chain: Oscillator -> Gain -> Speakers
     oscillator.connect(gainNode);
     gainNode.connect(audioContext.destination);
 
-    // 4. Configure and play the tone
+    // 4. Configure alarm
     oscillator.type = 'sine';
     oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(gain, audioContext.currentTime);
 
-    // Start the sound and stop it after the specified duration
+    // 5. Start the alert and stop it after the specified duration
     oscillator.start();
     oscillator.stop(audioContext.currentTime + duration / 1000);
 }
@@ -147,7 +150,8 @@ function loadSelectedProfile() {
     firstDeckReviewTimeInput.value = profile.firstDeckReviewTime;
     deckReviewIncrementInput.value = profile.deckReviewIncrement;
     openPackTimeInput.value = profile.openPackTime;
-    countCardsTimeInput.value = profile.countCardsTime;
+    // Removed in v1.1.2
+    //countCardsTimeInput.value = profile.countCardsTime;
     passPackTimeInput.value = profile.passPackTime;
 }
 
@@ -190,13 +194,14 @@ function generateDraftTimeline(totalPacks, picksPerPack, firstPickTime, pickDecr
         // Loop through each pick (generating the PICK phase events)
         for (let currentPick = 1; currentPick <= picksPerPack; currentPick++) {
 
-            // Add the COUNT_CARDS event to the timeline
-            timeline.push({
-                phase: PHASE.COUNT_CARDS,
-                pack: currentPack,
-                pick: currentPick,
-                duration: countCardsTime // Uses the new constant
-            });
+            // Removed in v1.1.2
+            // Add the COUNT_CARDS event to the timeline 
+            //timeline.push({
+            //    phase: PHASE.COUNT_CARDS,
+            //    pack: currentPack,
+            //    pick: currentPick,
+            //    duration: countCardsTime // Uses the new constant
+            //});
 
             // Calculate the duration for the specific pick using the helper function
             const duration = calculatePickTime(currentPick, firstPickTime, pickDecrement);
@@ -252,14 +257,15 @@ function updateTimer() {
     }
 
     const currentEvent = timelineState.timeline[timelineState.index];
-    const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW];
+    //const allAlertsPhases = [PHASE.PICK, PHASE.REVIEW]; Removed in v1.1.2
 
-    if (timerState.remainingTime === 1) {
-        playBeep(440, 500);  // Time Up Sound (low pitch, long duration)
-    } else if (timerState.remainingTime === 6 && allAlertsPhases.includes(currentEvent.phase)) {
-        playBeep(900, 300); // High-priority alert (high pitch, longer tone) 
-    } else if (timerState.remainingTime === 11 && allAlertsPhases.includes(currentEvent.phase)) {
-        playBeep(700, 100); // Soft warning (mid pitch, short tone)
+    // Sound Alerts
+    if (timerState.remainingTime === 6 && currentEvent.phase === PHASE.PICK) {
+        playBeep(660, 500, 0.5); // Soft warning (Friendly Alert - single beep)
+    } else if (timerState.remainingTime === 2 && currentEvent.phase === PHASE.PICK) {
+        playBeep(660, 1000, 2);  // Pick Time! (Nasty alert)
+    } else if (timerState.remainingTime === 3 && currentEvent.phase === PHASE.REVIEW) {
+        playBeep(220, 2000, 1); // Open pack (Nice Alert - longer tone) 
     }
 
     timerState.remainingTime--;
@@ -295,12 +301,13 @@ function updateStatusDisplay() {
             phaseText = 'OPEN PACK';
             break;
         
-        case PHASE.COUNT_CARDS:
-            phaseText = 'COUNT CARDS';
-            break;
+        // Removed in v1.1.2
+        //case PHASE.COUNT_CARDS:
+        //    phaseText = 'COUNT CARDS';
+        //    break;
 
         case PHASE.PASS_PACK:
-            phaseText = 'PASS PACK';
+            phaseText = 'PASS & COUNT'; // MErged in v1.1.2
             break;
 
         case PHASE.REVIEW:
@@ -395,7 +402,8 @@ function startDraft() {
     const firstDeckReviewTime = parseInt(firstDeckReviewTimeInput.value);
     const deckReviewIncrement = parseInt(deckReviewIncrementInput.value);
     const openPackTime = parseInt(openPackTimeInput.value);
-    const countCardsTime = parseInt(countCardsTimeInput.value);
+    // Removed in v1.1.2
+    // const countCardsTime = parseInt(countCardsTimeInput.value);
     const passPackTime = parseInt(passPackTimeInput.value); 
 
     // 1. INITIALIZE DRAFT CONFIG
@@ -408,7 +416,8 @@ function startDraft() {
         firstDeckReviewTime: firstDeckReviewTime,
         deckReviewIncrement: deckReviewIncrement,
         openPackTime: openPackTime,
-        countCardsTime: countCardsTime,
+        // Removed in v1.1.2
+        //countCardsTime: countCardsTime,
         passPackTime: passPackTime
     };
 
@@ -418,7 +427,7 @@ function startDraft() {
         timeline: generateDraftTimeline(
         totalPacks, picksPerPack, firstPickTime, pickDecrement, 
         firstDeckReviewTime, deckReviewIncrement,
-        openPackTime, countCardsTime, passPackTime
+        openPackTime, /*countCardsTime  Removed in v1.1.2*/ 0, passPackTime
     ), 
         index: 0,
     };

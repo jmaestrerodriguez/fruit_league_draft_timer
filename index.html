@@ -6,6 +6,7 @@
     <title>MTG Timer</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
 
+    <link rel="manifest" href="manifest.json">
 
     <link rel="apple-touch-icon" href="icons/apple-icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -102,7 +103,8 @@
                 <select id="profile-selector">
                     <option value=""></option>
                     <option value="fruitLeagueCubePod1">Fruit League Cube - Pod 1</option>
-                    <option value="testConfig">Test Config</option>
+                    <option value="testConfigPhases">Test Config Phases</option>
+                    <option value="testConfigAlerts">Test Config Alerts</option>
                 </select>
                 
             </div>
@@ -116,12 +118,14 @@
                         <label for="open-pack-time"><strong>Open pack</strong> time (seconds):</label>
                         <input type="number" id="open-pack-time" value="5" min="1" max="30" required>
                     </div>
+                <!-- Removed in v1.1.2
                     <div>
                         <label for="count-cards-time"><strong>Count cards</strong> time (seconds):</label>
                         <input type="number" id="count-cards-time" value="10" min="1" max="20" required>
                     </div>
+                -->
                     <div>
-                        <label for="pass-pack-time"><strong>Pass pack</strong> time (seconds):</label>
+                        <label for="pass-pack-time"><strong>Pass & Count</strong> time (seconds):</label>
                         <input type="number" id="pass-pack-time" value="5" min="1" max="20" required>
                     </div>
                 </div>
